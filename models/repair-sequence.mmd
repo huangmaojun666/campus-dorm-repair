@@ -1,0 +1,88 @@
+---
+config:
+  theme: base
+  fontFamily: '"Microsoft YaHei", "Noto Sans CJK SC", sans-serif'
+  themeVariables:
+    background: "#FFFFFF"
+    actorBkg: "#E0ECFC"
+    actorBorder: "#557BA7"
+    actorTextColor: "#153653"
+    actorLineColor: "#A6B8CF"
+    signalColor: "#345D87"
+    signalTextColor: "#19344E"
+    labelBoxBkgColor: "#DFEAF9"
+    labelBoxBorderColor: "#7596B9"
+    labelTextColor: "#244B73"
+    loopTextColor: "#19344E"
+  sequence:
+    actorMargin: 54
+    diagramMarginX: 24
+    diagramMarginY: 24
+    width: 140
+    height: 54
+    messageMargin: 18
+    mirrorActors: false
+    wrap: false
+---
+sequenceDiagram
+    actor Student as 学生
+    participant System as 系统
+    actor Admin as 宿舍管理员
+    actor Worker as 维修人员
+
+    rect rgb(237, 245, 255)
+        Student->>System: UC-02 提交报修（地点、故障类别、描述）
+        System-->>Student: 返回唯一工单号，状态为「待受理」，提示下一步
+    end
+
+    rect rgb(235, 248, 248)
+        Admin->>System: UC-04 核实并受理报修
+        System-->>Admin: 工单进入「已受理」，记录受理人和时间
+
+        Admin->>System: UC-06 站内派单（指定维修人员、预计上门时段、在场要求）
+        System->>System: 保存本轮派单记录，加入维修人员待接单列表，生成上门安排通知任务
+        System-->>Admin: 工单进入「已安排」，学生可查上门安排
+    end
+
+    rect rgb(244, 241, 253)
+        Worker->>System: UC-07 查看我的任务
+        System-->>Worker: 返回本人待接单任务及维修所需信息
+        Worker->>System: UC-07 接单（当前指派给本人的已安排工单）
+        System-->>Worker: 工单进入「维修中」，记录接单人和时间
+
+        opt 本轮需要更新进展
+            Worker->>System: UC-07 登记维修进展
+            System-->>Worker: 保存本轮进展和时间，状态保持「维修中」
+        end
+
+        Worker->>System: UC-07 提交本轮完工结果
+        System->>System: 保存本轮维修结果，生成验收通知任务
+        System-->>Student: 工单进入「待验收」，通知学生验收
+    end
+
+    rect rgb(242, 247, 253)
+        Student->>System: UC-08 查看维修结果
+        System-->>Student: 返回本轮公开维修结果，向主工单报修人提供验收入口
+    end
+
+    alt 确认修好
+        rect rgb(232, 248, 238)
+            Student->>System: UC-08 确认修好（主工单报修人）
+            System-->>Student: 工单进入「已关闭」，记录确认人、时间和轮次
+        end
+    else 未修好返修
+        rect rgb(255, 244, 228)
+            Student->>System: UC-08 提交未修好原因（主工单报修人）
+            System-->>Student: 原工单进入「待返修」，保留前轮记录并新增维修轮次
+        end
+    end
+
+    %% 需求追溯映射（需求 ID → 用例编号 → 消息或分支）
+    %% US-02 → UC-02 → 提交报修（地点、故障类别、描述）
+    %% US-06 → UC-04 → 核实并受理报修
+    %% US-10 → UC-06 → 站内派单（指定维修人员、预计上门时段、在场要求）
+    %% US-12 → UC-07 → 查看我的任务、接单（当前指派给本人的已安排工单）
+    %% US-13 → UC-07 → 登记维修进展
+    %% US-14 → UC-07 → 提交本轮完工结果
+    %% US-15 → UC-08 → 查看维修结果、「确认修好」分支
+    %% US-16 → UC-08 → 「未修好返修」分支
