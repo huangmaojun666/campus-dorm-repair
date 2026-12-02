@@ -2,7 +2,7 @@
 
 负责人：Scilana。日期：2026-12-02。依据：[SRS v1.0](../requirements/srs-v1.0.md)、[任务 #32](https://github.com/huangmaojun666/campus-dorm-repair/issues/32)，以及本次提供的“报修至验收”顺序图截图。
 
-源文件：[class-diagram.mmd](../../models/class-diagram.mmd)。可缩放预览：[class-diagram.svg](../../models/class-diagram.svg)。这是分析模型，属性不代表已经确定的数据库字段，操作不代表最终 API 签名。
+源文件：[class-diagram.mmd](../../models/class-diagram.mmd)。可缩放预览：[class-diagram.svg](../../models/class-diagram.svg)。另有 [PNG 分区阅读版](../../models/class-diagram-readable.png)，将核心关系、角色地点、辅助对象和状态分区展示，保留关键成员；完整模型仍以 Mermaid 源文件为准。可运行 `py -3 models/render-class-diagram-readable.py` 重新生成（依赖 Pillow 与 Windows 微软雅黑字体）。这是分析模型，属性不代表已经确定的数据库字段，操作不代表最终 API 签名。
 
 ## 1. 核心对象与多重性
 
