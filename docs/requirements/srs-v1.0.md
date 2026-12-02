@@ -300,30 +300,32 @@
 
 ## 附录 A 需求追溯矩阵 v0
 
-| 需求 ID | 用例编号 | GitHub Issue |
-| --- | --- | --- |
-| US-01 | UC-01 | [#4](https://github.com/huangmaojun666/campus-dorm-repair/issues/4) |
-| US-02 | UC-02 | [#5](https://github.com/huangmaojun666/campus-dorm-repair/issues/5) |
-| US-03 | UC-02 | [#6](https://github.com/huangmaojun666/campus-dorm-repair/issues/6) |
-| US-04 | UC-03 | [#7](https://github.com/huangmaojun666/campus-dorm-repair/issues/7) |
-| US-05 | UC-04 | [#8](https://github.com/huangmaojun666/campus-dorm-repair/issues/8) |
-| US-06 | UC-04 | [#9](https://github.com/huangmaojun666/campus-dorm-repair/issues/9) |
-| US-07 | UC-04 | [#10](https://github.com/huangmaojun666/campus-dorm-repair/issues/10) |
-| US-08 | UC-05 | [#11](https://github.com/huangmaojun666/campus-dorm-repair/issues/11) |
-| US-09 | UC-06 | [#12](https://github.com/huangmaojun666/campus-dorm-repair/issues/12) |
-| US-10 | UC-06 | [#13](https://github.com/huangmaojun666/campus-dorm-repair/issues/13) |
-| US-11 | UC-06 | [#14](https://github.com/huangmaojun666/campus-dorm-repair/issues/14) |
-| US-12 | UC-07 | [#15](https://github.com/huangmaojun666/campus-dorm-repair/issues/15) |
-| US-13 | UC-07 | [#16](https://github.com/huangmaojun666/campus-dorm-repair/issues/16) |
-| US-14 | UC-07 | [#17](https://github.com/huangmaojun666/campus-dorm-repair/issues/17) |
-| US-15 | UC-08 | [#18](https://github.com/huangmaojun666/campus-dorm-repair/issues/18) |
-| US-16 | UC-08 | [#19](https://github.com/huangmaojun666/campus-dorm-repair/issues/19) |
-| US-17 | UC-08 | [#20](https://github.com/huangmaojun666/campus-dorm-repair/issues/20) |
-| US-18 | UC-09 | [#21](https://github.com/huangmaojun666/campus-dorm-repair/issues/21) |
-| US-19 | UC-10 | [#22](https://github.com/huangmaojun666/campus-dorm-repair/issues/22) |
-| US-20 | UC-11 | [#23](https://github.com/huangmaojun666/campus-dorm-repair/issues/23) |
-| NFR-01 | UC-03–UC-08、UC-10 | [#24](https://github.com/huangmaojun666/campus-dorm-repair/issues/24) |
-| NFR-02 | UC-03、UC-10 | [#25](https://github.com/huangmaojun666/campus-dorm-repair/issues/25) |
-| NFR-03 | UC-02、UC-06、UC-08 | [#26](https://github.com/huangmaojun666/campus-dorm-repair/issues/26) |
-| NFR-04 | UC-02、UC-03、UC-08 | [#27](https://github.com/huangmaojun666/campus-dorm-repair/issues/27) |
-| NFR-05 | UC-04、UC-06、UC-07、UC-08 | [#28](https://github.com/huangmaojun666/campus-dorm-repair/issues/28) |
+本表类图条目依据 [PR #36 的类图源文件（843bc17）](https://github.com/huangmaojun666/campus-dorm-repair/blob/843bc17/models/class-diagram.mmd) 及其交接说明整理。该 PR 尚未合并，所引模型元素待其合并后再次核对。状态图和顺序图源文件尚未提交，相关元素、渲染与三图互查均待补充，不能视为完成。非功能需求的性能和界面可用性需要独立测试，类图只标记关联的业务入口。
+
+| 需求 ID | 用例编号 | GitHub Issue | 模型元素 |
+| --- | --- | --- | --- |
+| US-01 | UC-01 | [#4](https://github.com/huangmaojun666/campus-dorm-repair/issues/4) | 业务账号.登录()、退出()；三个角色的继承关系 |
+| US-02 | UC-02 | [#5](https://github.com/huangmaojun666/campus-dorm-repair/issues/5) | 系统.提交报修()；学生—工单、报修地点—工单 |
+| US-03 | UC-02 | [#6](https://github.com/huangmaojun666/campus-dorm-repair/issues/6) | 附件.上传照片()；工单—附件 |
+| US-04 | UC-03 | [#7](https://github.com/huangmaojun666/campus-dorm-repair/issues/7) | 系统.查询报修进度()；工单.当前状态、更新时间；派单记录的时段及在场要求 |
+| US-05 | UC-04 | [#8](https://github.com/huangmaojun666/campus-dorm-repair/issues/8) | 系统.代录报修()；宿舍管理员—工单（代录人）、工单.来源 |
+| US-06 | UC-04 | [#9](https://github.com/huangmaojun666/campus-dorm-repair/issues/9) | 工单.核实并受理报修()、要求补充()；处理记录 |
+| US-07 | UC-04 | [#10](https://github.com/huangmaojun666/campus-dorm-repair/issues/10) | 工单.补充并重新提交()；处理记录.变更前后内容 |
+| US-08 | UC-05 | [#11](https://github.com/huangmaojun666/campus-dorm-repair/issues/11) | 工单.关联重复公共区域报修()；工单的主工单属性（自引用） |
+| US-09 | UC-06 | [#12](https://github.com/huangmaojun666/campus-dorm-repair/issues/12) | 维修轮次.登记向总包转交()；派单记录.外部接收方、实际转交时间 |
+| US-10 | UC-06 | [#13](https://github.com/huangmaojun666/campus-dorm-repair/issues/13) | 维修轮次.站内派单()、登记外部维修安排()；维修人员—派单记录 |
+| US-11 | UC-06 | [#14](https://github.com/huangmaojun666/campus-dorm-repair/issues/14) | 派单记录.改派维修人员()、调整上门时段()；维修轮次—派单记录、处理记录 |
+| US-12 | UC-07 | [#15](https://github.com/huangmaojun666/campus-dorm-repair/issues/15) | 系统.查看我的任务()；维修轮次.接单() |
+| US-13 | UC-07 | [#16](https://github.com/huangmaojun666/campus-dorm-repair/issues/16) | 维修轮次.登记维修进展()、代录外部开工()；处理记录.记录受阻原因() |
+| US-14 | UC-07 | [#17](https://github.com/huangmaojun666/campus-dorm-repair/issues/17) | 维修轮次.提交本轮完工结果()；维修轮次—附件、通知任务 |
+| US-15 | UC-08 | [#18](https://github.com/huangmaojun666/campus-dorm-repair/issues/18) | 工单.确认修好()、稍后验收()；维修轮次—验收记录、学生—验收记录 |
+| US-16 | UC-08 | [#19](https://github.com/huangmaojun666/campus-dorm-repair/issues/19) | 工单.提交未修好原因()、发起关联复发报修()；工单—维修轮次、工单的原工单属性（自引用） |
+| US-17 | UC-08 | [#20](https://github.com/huangmaojun666/campus-dorm-repair/issues/20) | 评价.提交维修评价()；工单—评价、学生—评价 |
+| US-18 | UC-09 | [#21](https://github.com/huangmaojun666/campus-dorm-repair/issues/21) | 通知任务.发送关键进度邮件()、重试发送()；维修轮次—通知任务、学生—通知任务 |
+| US-19 | UC-10 | [#22](https://github.com/huangmaojun666/campus-dorm-repair/issues/22) | 系统.跟进积压与超时验收()；维修轮次.进入待验收时间、工单.当前状态 |
+| US-20 | UC-11 | [#23](https://github.com/huangmaojun666/campus-dorm-repair/issues/23) | 报修地点.新增地点()、编辑地点()、停用地点()；楼栋—报修地点、工单.登记时地点快照 |
+| NFR-01 | UC-03–UC-08、UC-10 | [#24](https://github.com/huangmaojun666/campus-dorm-repair/issues/24) | 系统.校验操作权限()；宿舍管理员—楼栋、学生—工单、维修人员—派单记录；附件.可见范围 |
+| NFR-02 | UC-03、UC-10 | [#25](https://github.com/huangmaojun666/campus-dorm-repair/issues/25) | 系统.查询报修进度()、跟进积压与超时验收() 是性能验收对象；类图不能证明 P95 或失败率达标 |
+| NFR-03 | UC-02、UC-06、UC-08 | [#26](https://github.com/huangmaojun666/campus-dorm-repair/issues/26) | 工单.提交标识、版本；维修轮次—派单记录、验收记录及其唯一有效约束 |
+| NFR-04 | UC-02、UC-03、UC-08 | [#27](https://github.com/huangmaojun666/campus-dorm-repair/issues/27) | 系统.提交报修()、查询报修进度()、查看维修结果()及工单验收操作是交互入口；视口和键盘需另行界面验收 |
+| NFR-05 | UC-04、UC-06、UC-07、UC-08 | [#28](https://github.com/huangmaojun666/campus-dorm-repair/issues/28) | 维修轮次—处理记录、派单记录、验收记录；业务账号—处理记录 |
