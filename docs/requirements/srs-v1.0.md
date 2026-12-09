@@ -1,5 +1,9 @@
 # 校园宿舍报修与维修服务管理系统软件需求规格说明书
 
+**版本 v1.0 · 送审稿**
+
+[评审签字页](srs-v1.0-review.md) · [分析模型交付](../design/model-review-issue-35.md) · [需求追溯矩阵 v1](#附录-a-需求追溯矩阵-v1)
+
 ## 1. 项目范围
 
 系统服务于一个校区的学生宿舍，覆盖宿舍房间与楼道等公共区域的水电、门锁及其他设施日常故障。系统为每次报修生成可查询的工单，记录从收单到验收的责任人、时间和处理结果。学生可以查看下一步及预计上门时段。维修完成后，学生可确认、稍后验收或反馈未修好。
@@ -286,7 +290,7 @@
 
 ## 7. 评审与变更管理
 
-下列业务口径和验收指标由评审确认后纳入需求基线。
+评审时按[评审签字页](srs-v1.0-review.md)记录结论和所审提交。下列业务口径和验收指标由评审确认后纳入需求基线。后续变更通过 GitHub Issue 提出，关联 PR 同步更新规约、受影响的用例、模型、追溯矩阵和验收标准。
 
 | 待确认事项 | 当前口径 | 关联需求 |
 | --- | --- | --- |
@@ -296,36 +300,36 @@
 | 照片、评分与通知 | 单张照片上限 5 MiB，评分 1–5 星，邮件服务在触发后 1 分钟内确认接收。 | US-03、US-17、US-18 |
 | 性能及可操作性 | 采用第 5 节的负载、P95 与失败率指标，以及移动视口和键盘操作验收条件。 | NFR-02、NFR-04 |
 
-
-
-## 附录 A 需求追溯矩阵 v0
+## 附录 A 需求追溯矩阵 v1
 
 本表按需求关联[类图](../../models/class-diagram.mmd)、[状态图](../../models/work-order-state.mmd)和[顺序图](../../models/repair-sequence.mmd)中实际出现的模型元素；状态不变及关闭后复发等未以箭头展示的规则另参见[状态图说明](../../models/work-order-state-notes.md)。顺序图聚焦站内维修主流程，不涉及的需求不强行映射。非功能需求中的性能、权限和可操作性须通过独立测试验收。
 
+点击需求 ID 可查看原条款。按用例编号查[用例图](../../models/srs-use-cases.mmd)，再定位对应模型元素。从模型出发，按[类名](../design/class-diagram-notes.md#5-类图反向追溯)、[状态转换](../../models/work-order-state-notes.md#3-状态图反向追溯)或[顺序图消息](../../models/repair-sequence.mmd#L80)查回用例与需求。
+
 | 需求 ID | 用例编号 | GitHub Issue | 模型元素 |
 | --- | --- | --- | --- |
-| US-01 | UC-01 | [#4](https://github.com/huangmaojun666/campus-dorm-repair/issues/4) | 业务账号.登录()、退出()；三个角色的继承关系 |
-| US-02 | UC-02 | [#5](https://github.com/huangmaojun666/campus-dorm-repair/issues/5) | 系统.提交报修()；学生—工单、报修地点—工单；状态图：[*]→待受理；顺序图：UC-02 提交报修 |
-| US-03 | UC-02 | [#6](https://github.com/huangmaojun666/campus-dorm-repair/issues/6) | 附件.上传照片()；工单—附件 |
-| US-04 | UC-03 | [#7](https://github.com/huangmaojun666/campus-dorm-repair/issues/7) | 系统.查询报修进度()；工单.当前状态、更新时间；派单记录的时段及在场要求；状态图：已转交时显示待安排 |
-| US-05 | UC-04 | [#8](https://github.com/huangmaojun666/campus-dorm-repair/issues/8) | 系统.代录报修()；宿舍管理员—工单（代录人）、工单.来源；状态图：[*]→待受理（代录见状态图说明 T1） |
-| US-06 | UC-04 | [#9](https://github.com/huangmaojun666/campus-dorm-repair/issues/9) | 工单.核实并受理报修()、要求补充()；处理记录；状态图：待受理→已受理／待补充；顺序图：UC-04 核实并受理报修 |
-| US-07 | UC-04 | [#10](https://github.com/huangmaojun666/campus-dorm-repair/issues/10) | 工单.补充并重新提交()；处理记录.变更前后内容；状态图：待补充→待受理 |
-| US-08 | UC-05 | [#11](https://github.com/huangmaojun666/campus-dorm-repair/issues/11) | 工单.关联重复公共区域报修()；工单的主工单属性（自引用）；状态图：符合条件的公共区域工单→已关联 |
-| US-09 | UC-06 | [#12](https://github.com/huangmaojun666/campus-dorm-repair/issues/12) | 维修轮次.登记向总包转交()；派单记录.外部接收方、实际转交时间；状态图：已受理／待返修→已转交 |
-| US-10 | UC-06 | [#13](https://github.com/huangmaojun666/campus-dorm-repair/issues/13) | 维修轮次.站内派单()、登记外部维修安排()；维修人员—派单记录；状态图：已受理／待返修→已安排；已转交→已安排；顺序图：UC-06 站内派单 |
-| US-11 | UC-06 | [#14](https://github.com/huangmaojun666/campus-dorm-repair/issues/14) | 派单记录.改派维修人员()、调整上门时段()；维修轮次—派单记录、处理记录；状态图：维修中→已安排（改派） |
-| US-12 | UC-07 | [#15](https://github.com/huangmaojun666/campus-dorm-repair/issues/15) | 系统.查看我的任务()；维修轮次.接单()；状态图：已安排→维修中（接单）；顺序图：UC-07 查看我的任务、接单 |
-| US-13 | UC-07 | [#16](https://github.com/huangmaojun666/campus-dorm-repair/issues/16) | 维修轮次.登记维修进展()、代录外部开工()；处理记录.记录受阻原因()；状态图：维修中；受阻沿用当前状态（见状态图说明 S2）；顺序图：UC-07 登记维修进展 |
-| US-14 | UC-07 | [#17](https://github.com/huangmaojun666/campus-dorm-repair/issues/17) | 维修轮次.提交本轮完工结果()；维修轮次—附件、通知任务；状态图：维修中→待验收；顺序图：UC-07 提交本轮完工结果 |
-| US-15 | UC-08 | [#18](https://github.com/huangmaojun666/campus-dorm-repair/issues/18) | 工单.确认修好()、稍后验收()；维修轮次—验收记录、学生—验收记录；状态图：待验收→已关闭；稍后验收仍为待验收（见说明 S3）；顺序图：UC-08 查看维修结果、确认修好分支 |
-| US-16 | UC-08 | [#19](https://github.com/huangmaojun666/campus-dorm-repair/issues/19) | 工单.提交未修好原因()、发起关联复发报修()；工单—维修轮次、工单的原工单属性（自引用）；状态图：待验收→待返修；复发新单见状态图说明 T15；顺序图：UC-08 未修好返修分支 |
-| US-17 | UC-08 | [#20](https://github.com/huangmaojun666/campus-dorm-repair/issues/20) | 评价.提交维修评价()；工单—评价、学生—评价 |
-| US-18 | UC-09 | [#21](https://github.com/huangmaojun666/campus-dorm-repair/issues/21) | 通知任务.发送关键进度邮件()、重试发送()；维修轮次—通知任务、学生—通知任务；顺序图：上门安排及验收通知任务 |
-| US-19 | UC-10 | [#22](https://github.com/huangmaojun666/campus-dorm-repair/issues/22) | 系统.跟进积压与超时验收()；维修轮次.进入待验收时间、工单.当前状态；状态图：待验收超时标记（阈值待评审） |
-| US-20 | UC-11 | [#23](https://github.com/huangmaojun666/campus-dorm-repair/issues/23) | 报修地点.新增地点()、编辑地点()、停用地点()；楼栋—报修地点、工单.登记时地点快照 |
-| NFR-01 | UC-03–UC-08、UC-10 | [#24](https://github.com/huangmaojun666/campus-dorm-repair/issues/24) | 系统.校验操作权限()；宿舍管理员—楼栋、学生—工单、维修人员—派单记录；附件.可见范围 |
-| NFR-02 | UC-03、UC-10 | [#25](https://github.com/huangmaojun666/campus-dorm-repair/issues/25) | 系统.查询报修进度()、跟进积压与超时验收() 是性能验收对象；类图不能证明 P95 或失败率达标 |
-| NFR-03 | UC-02、UC-06、UC-08 | [#26](https://github.com/huangmaojun666/campus-dorm-repair/issues/26) | 工单.提交标识、版本；维修轮次—派单记录、验收记录及其唯一有效约束；状态图：同轮确认修好与未修好只允许一项生效 |
-| NFR-04 | UC-02、UC-03、UC-08 | [#27](https://github.com/huangmaojun666/campus-dorm-repair/issues/27) | 系统.提交报修()、查询报修进度()、查看维修结果()及工单验收操作是交互入口；视口和键盘需另行界面验收 |
-| NFR-05 | UC-04、UC-06、UC-07、UC-08 | [#28](https://github.com/huangmaojun666/campus-dorm-repair/issues/28) | 维修轮次—处理记录、派单记录、验收记录；业务账号—处理记录 |
+| [US-01](#us-01-账号登录与退出) | UC-01 | [#4](https://github.com/huangmaojun666/campus-dorm-repair/issues/4) | 业务账号.登录()、退出()；三个角色的继承关系 |
+| [US-02](#us-02-提交房间或公共区域报修) | UC-02 | [#5](https://github.com/huangmaojun666/campus-dorm-repair/issues/5) | 系统.提交报修()；学生—工单、报修地点—工单；状态图：[*]→待受理；顺序图：UC-02 提交报修 |
+| [US-03](#us-03-添加故障照片) | UC-02 | [#6](https://github.com/huangmaojun666/campus-dorm-repair/issues/6) | 附件.上传照片()；工单—附件 |
+| [US-04](#us-04-查看我的报修与进度) | UC-03 | [#7](https://github.com/huangmaojun666/campus-dorm-repair/issues/7) | 系统.查询报修进度()；工单.当前状态（工单状态枚举）、更新时间；派单记录的时段及在场要求；状态图：已转交时显示待安排 |
+| [US-05](#us-05-宿管代录群聊或线下报修) | UC-04 | [#8](https://github.com/huangmaojun666/campus-dorm-repair/issues/8) | 系统.代录报修()；宿舍管理员—工单（代录人）、工单.来源；状态图：[*]→待受理（代录见状态图说明 T1） |
+| [US-06](#us-06-审核报修与要求补充) | UC-04 | [#9](https://github.com/huangmaojun666/campus-dorm-repair/issues/9) | 工单.核实并受理报修()、要求补充()；处理记录；状态图：待受理→已受理／待补充；顺序图：UC-04 核实并受理报修 |
+| [US-07](#us-07-补充报修信息并重新提交) | UC-04 | [#10](https://github.com/huangmaojun666/campus-dorm-repair/issues/10) | 工单.补充并重新提交()；处理记录.变更前后内容；状态图：待补充→待受理 |
+| [US-08](#us-08-关联重复公共区域报修) | UC-05 | [#11](https://github.com/huangmaojun666/campus-dorm-repair/issues/11) | 工单.关联重复公共区域报修()；工单的主工单属性（自引用）；状态图：符合条件的公共区域工单→已关联 |
+| [US-09](#us-09-登记向总包转交) | UC-06 | [#12](https://github.com/huangmaojun666/campus-dorm-repair/issues/12) | 维修轮次.登记向总包转交()；派单记录.外部接收方、实际转交时间；状态图：已受理／待返修→已转交 |
+| [US-10](#us-10-站内派单与登记预计上门时段) | UC-06 | [#13](https://github.com/huangmaojun666/campus-dorm-repair/issues/13) | 维修轮次.站内派单()、登记外部维修安排()；维修人员—派单记录；状态图：已受理／待返修→已安排；已转交→已安排；顺序图：UC-06 站内派单 |
+| [US-11](#us-11-改派维修人员或调整上门时段) | UC-06 | [#14](https://github.com/huangmaojun666/campus-dorm-repair/issues/14) | 派单记录.改派维修人员()、调整上门时段()；维修轮次—派单记录、处理记录；状态图：维修中→已安排（改派） |
+| [US-12](#us-12-查看本人维修任务并接单) | UC-07 | [#15](https://github.com/huangmaojun666/campus-dorm-repair/issues/15) | 系统.查看我的任务()；维修轮次.接单()；状态图：已安排→维修中（接单）；顺序图：UC-07 查看我的任务、接单 |
+| [US-13](#us-13-记录维修进展与受阻原因) | UC-07 | [#16](https://github.com/huangmaojun666/campus-dorm-repair/issues/16) | 维修轮次.登记维修进展()、代录外部开工()；处理记录.记录受阻原因()；状态图：维修中；受阻沿用当前状态（见状态图说明 S2）；顺序图：UC-07 登记维修进展 |
+| [US-14](#us-14-登记维修结果并发起验收) | UC-07 | [#17](https://github.com/huangmaojun666/campus-dorm-repair/issues/17) | 维修轮次.提交本轮完工结果()；维修轮次—附件、通知任务；状态图：维修中→待验收；顺序图：UC-07 提交本轮完工结果 |
+| [US-15](#us-15-确认完工或稍后验收) | UC-08 | [#18](https://github.com/huangmaojun666/campus-dorm-repair/issues/18) | 工单.确认修好()、稍后验收()；维修轮次—验收记录、学生—验收记录；状态图：待验收→已关闭；稍后验收仍为待验收（见说明 S3）；顺序图：UC-08 查看维修结果、确认修好分支 |
+| [US-16](#us-16-申请返修与关联复发报修) | UC-08 | [#19](https://github.com/huangmaojun666/campus-dorm-repair/issues/19) | 工单.提交未修好原因()、发起关联复发报修()；工单—维修轮次、工单的原工单属性（自引用）；状态图：待验收→待返修；复发新单见状态图说明 T15；顺序图：UC-08 未修好返修分支 |
+| [US-17](#us-17-提交维修评价) | UC-08 | [#20](https://github.com/huangmaojun666/campus-dorm-repair/issues/20) | 评价.提交维修评价()；工单—评价、学生—评价 |
+| [US-18](#us-18-发送报修关键进度邮件) | UC-09 | [#21](https://github.com/huangmaojun666/campus-dorm-repair/issues/21) | 通知任务.发送关键进度邮件()、重试发送()；维修轮次—通知任务、学生—通知任务；顺序图：上门安排及验收通知任务 |
+| [US-19](#us-19-跟进楼栋积压与超时验收) | UC-10 | [#22](https://github.com/huangmaojun666/campus-dorm-repair/issues/22) | 系统.跟进积压与超时验收()；维修轮次.进入待验收时间、工单.当前状态；状态图：待验收超时标记（阈值待评审） |
+| [US-20](#us-20-维护楼栋房间与公共区域) | UC-11 | [#23](https://github.com/huangmaojun666/campus-dorm-repair/issues/23) | 报修地点.新增地点()、编辑地点()、停用地点()；楼栋—报修地点、工单.登记时地点快照 |
+| [NFR-01](#nfr-01-工单和附件的访问控制) | UC-03–UC-08、UC-10 | [#24](https://github.com/huangmaojun666/campus-dorm-repair/issues/24) | 系统.校验操作权限()；宿舍管理员—楼栋、学生—工单、维修人员—派单记录；附件.可见范围 |
+| [NFR-02](#nfr-02-工单查询响应性能) | UC-03、UC-10 | [#25](https://github.com/huangmaojun666/campus-dorm-repair/issues/25) | 系统.查询报修进度()、跟进积压与超时验收() 是性能验收对象；类图不能证明 P95 或失败率达标 |
+| [NFR-03](#nfr-03-工单提交幂等与状态一致性) | UC-02、UC-06、UC-08 | [#26](https://github.com/huangmaojun666/campus-dorm-repair/issues/26) | 工单.提交标识、版本；维修轮次—派单记录、验收记录及其唯一有效约束；状态图：同轮确认修好与未修好只允许一项生效 |
+| [NFR-04](#nfr-04-手机报修与键盘可操作性) | UC-02、UC-03、UC-08 | [#27](https://github.com/huangmaojun666/campus-dorm-repair/issues/27) | 系统.提交报修()、查询报修进度()、查看维修结果()及工单验收操作是交互入口；视口和键盘需另行界面验收 |
+| [NFR-05](#nfr-05-关键操作审计与历史保留) | UC-04、UC-06、UC-07、UC-08 | [#28](https://github.com/huangmaojun666/campus-dorm-repair/issues/28) | 维修轮次—处理记录、派单记录、验收记录；业务账号—处理记录 |
