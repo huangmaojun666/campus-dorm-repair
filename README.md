@@ -51,6 +51,7 @@ campus-dorm-repair/
 │   ├── design/               # 概要/详细设计、API 文档、架构决策和评审记录
 │   ├── testing/              # 测试计划、验收用例和测试报告
 │   ├── iterations/           # 团队分工、迭代计划和回顾
+│   ├── retrospectives/       # 阶段问题、AI 使用与改进反思
 │   ├── deployment/           # 部署与演示说明
 │   └── ai/                   # AI 使用记录和使用报告
 ├── models/                   # 用例图、类图、状态图等模型源文件与导出图
@@ -59,6 +60,8 @@ campus-dorm-repair/
 ```
 
 空目录中的 `.gitkeep` 用于保留目录结构。第一周的调研计划放在 `docs/research/`，团队成员与分工放在 `docs/iterations/`，选题说明提交为 GitHub Issue。
+
+阶段复盘见[需求分析与建模：典型问题、AI 使用与反思](docs/retrospectives/requirements-analysis-and-modeling.md)。
 
 工程初始化后，后端按 `controller`、`service`、`mapper`、`entity`、`dto`、`config` 分层，测试放在 `src/test/`。前端按 `views`、`components`、`api`、`router`、`stores`、`types` 组织，页面按报修、派单、维修等业务模块划分。
 
