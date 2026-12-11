@@ -1,0 +1,62 @@
+package org.campusrepair.location.api;
+
+import jakarta.validation.Valid;
+import java.util.UUID;
+import org.campusrepair.common.api.NotImplementedException;
+import org.campusrepair.location.api.LocationDtos.BuildingOptions;
+import org.campusrepair.location.api.LocationDtos.CreateLocationRequest;
+import org.campusrepair.location.api.LocationDtos.EditLocationRequest;
+import org.campusrepair.location.api.LocationDtos.LocationOptions;
+import org.campusrepair.location.api.LocationDtos.LocationResponse;
+import org.campusrepair.location.api.LocationDtos.RepairOptions;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/v1")
+public class LocationController {
+
+    @GetMapping("/repair-options")
+    @PreAuthorize("hasAnyRole('STUDENT', 'DORM_ADMIN')")
+    public ResponseEntity<RepairOptions> getRepairOptions() {
+        throw new NotImplementedException();
+    }
+
+    @GetMapping("/buildings")
+    @PreAuthorize("hasAnyRole('DORM_ADMIN')")
+    public ResponseEntity<BuildingOptions> listBuildings() {
+        throw new NotImplementedException();
+    }
+
+    @GetMapping("/buildings/{buildingId}/locations")
+    @PreAuthorize("hasAnyRole('DORM_ADMIN')")
+    public ResponseEntity<LocationOptions> listLocations(@PathVariable("buildingId") UUID buildingId) {
+        throw new NotImplementedException();
+    }
+
+    @PostMapping("/buildings/{buildingId}/locations")
+    @PreAuthorize("hasAnyRole('DORM_ADMIN')")
+    public ResponseEntity<LocationResponse> createLocation(
+        @PathVariable("buildingId") UUID buildingId,
+        @Valid @RequestBody CreateLocationRequest request
+    ) {
+        throw new NotImplementedException();
+    }
+
+    @PatchMapping("/buildings/{buildingId}/locations/{locationId}")
+    @PreAuthorize("hasAnyRole('DORM_ADMIN')")
+    public ResponseEntity<LocationResponse> editLocation(
+        @PathVariable("buildingId") UUID buildingId,
+        @PathVariable("locationId") UUID locationId,
+        @Valid @RequestBody EditLocationRequest request
+    ) {
+        throw new NotImplementedException();
+    }
+}

@@ -1,0 +1,383 @@
+CreateWorkOrderRequest:
+  description: "同一学生以同一提交标识重试相同报修时返回原工单。"
+  type: "object"
+  additionalProperties: false
+  required: ["submissionKey","locationId","category","description"]
+  properties:
+    submissionKey:
+      type: "string"
+      maxLength: 128
+      pattern: "\\S"
+    locationId:
+      type: "string"
+      format: "uuid"
+    category:
+      type: "string"
+      maxLength: 64
+      pattern: "\\S"
+      description: "必须是可用的故障类别，无法判断可选「其他」。"
+    description:
+      type: "string"
+      maxLength: 4000
+      pattern: "\\S"
+    photoRefs:
+      type: ["array","null"]
+      items:
+        type: "string"
+        maxLength: 256
+        pattern: "\\S"
+      description: "通过附件上传接口取得的临时引用。引用必须属于当前会话及相应用途。"
+    originalOrderNo:
+      type: ["string","null"]
+      pattern: "^[A-Za-z0-9-]{1,64}$"
+      description: "复发时传本人已关闭的原工单号。"
+RecordWorkOrderRequest:
+  description: "宿管在所管楼栋代录。"
+  type: "object"
+  additionalProperties: false
+  required: ["reporterId","locationId","source","description"]
+  properties:
+    reporterId:
+      type: "string"
+      format: "uuid"
+    locationId:
+      type: "string"
+      format: "uuid"
+    source:
+      type: "string"
+      enum: ["GROUP_CHAT","OFFLINE"]
+    category:
+      type: ["string","null"]
+      maxLength: 64
+      pattern: "\\S"
+    description:
+      type: "string"
+      maxLength: 4000
+      pattern: "\\S"
+ExpectedVersionRequest:
+  type: "object"
+  additionalProperties: false
+  required: ["expectedVersion"]
+  properties:
+    expectedVersion:
+      type: "integer"
+      format: "int32"
+      minimum: 0
+      maximum: 2147483647
+      description: "客户端读取到的工单版本。"
+RequestSupplementRequest:
+  type: "object"
+  additionalProperties: false
+  required: ["expectedVersion","requestedInformation"]
+  properties:
+    expectedVersion:
+      type: "integer"
+      format: "int32"
+      minimum: 0
+      maximum: 2147483647
+      description: "客户端读取到的工单版本。"
+    requestedInformation:
+      type: "string"
+      maxLength: 1000
+      pattern: "\\S"
+SubmitSupplementRequest:
+  type: "object"
+  additionalProperties: false
+  required: ["expectedVersion","supplementalInformation"]
+  properties:
+    expectedVersion:
+      type: "integer"
+      format: "int32"
+      minimum: 0
+      maximum: 2147483647
+      description: "客户端读取到的工单版本。"
+    supplementalInformation:
+      type: "string"
+      maxLength: 4000
+      pattern: "\\S"
+LinkDuplicateRequest:
+  description: "关联前应确认是同一公共地点的同一故障。"
+  type: "object"
+  additionalProperties: false
+  required: ["expectedVersion","mainOrderNo"]
+  properties:
+    expectedVersion:
+      type: "integer"
+      format: "int32"
+      minimum: 0
+      maximum: 2147483647
+      description: "客户端读取到的工单版本。"
+    mainOrderNo:
+      type: "string"
+      pattern: "^[A-Za-z0-9-]{1,64}$"
+WorkOrderChange:
+  description: "写操作生效后的工单状态。返修时 roundNo 表示新建轮次。"
+  type: "object"
+  additionalProperties: false
+  required: ["orderNo","roundNo","status","version","updatedAt","nextStep"]
+  properties:
+    orderNo:
+      type: "string"
+      pattern: "^[A-Za-z0-9-]{1,64}$"
+    roundNo:
+      type: "integer"
+      format: "int32"
+      minimum: 1
+      maximum: 2147483647
+    status:
+      "$ref": "./workorder.schemas.yaml#/WorkOrderStatus"
+    version:
+      type: "integer"
+      format: "int32"
+      minimum: 0
+      maximum: 2147483647
+    updatedAt:
+      type: "string"
+      format: "date-time"
+    nextStep:
+      type: "string"
+      maxLength: 1000
+      pattern: "\\S"
+LocationSnapshot:
+  description: "登记时地点快照。"
+  type: "object"
+  additionalProperties: false
+  required: ["buildingName","locationNumber","locationType"]
+  properties:
+    buildingName:
+      type: "string"
+      maxLength: 128
+      pattern: "\\S"
+    locationNumber:
+      type: "string"
+      maxLength: 64
+      pattern: "\\S"
+    locationType:
+      "$ref": "./location.schemas.yaml#/LocationType"
+WorkOrderListItem:
+  type: "object"
+  additionalProperties: false
+  required: ["orderNo","status","updatedAt","location","acceptanceOverdue"]
+  properties:
+    orderNo:
+      type: "string"
+      pattern: "^[A-Za-z0-9-]{1,64}$"
+    status:
+      "$ref": "./workorder.schemas.yaml#/WorkOrderStatus"
+    updatedAt:
+      type: "string"
+      format: "date-time"
+    location:
+      "$ref": "./workorder.schemas.yaml#/LocationSnapshot"
+    acceptanceOverdue:
+      type: "boolean"
+    sharedStatus:
+      anyOf:
+        -
+          description: "重复单所属主工单的共享状态。"
+          "$ref": "./workorder.schemas.yaml#/WorkOrderStatus"
+        -
+          type: "null"
+WorkOrderPage:
+  type: "object"
+  additionalProperties: false
+  required: ["items","page","size","total"]
+  properties:
+    items:
+      type: "array"
+      items:
+        "$ref": "./workorder.schemas.yaml#/WorkOrderListItem"
+    page:
+      type: "integer"
+      format: "int32"
+      minimum: 1
+      maximum: 2147483647
+    size:
+      type: "integer"
+      format: "int32"
+      minimum: 1
+      maximum: 100
+    total:
+      type: "integer"
+      format: "int64"
+      minimum: 0
+WorkOrderDetail:
+  description: "SHARED 只提供授权的共享进度，不返回他人身份、联系方式、私有附件和验收写权限。WORKER 仅返回维修所需字段。"
+  type: "object"
+  additionalProperties: false
+  required: ["orderNo","status","updatedAt","createdAt","location","visibility","roundNo","externalRepair","nextStep","acceptanceOverdue","canAccept","timeline","attachments"]
+  properties:
+    orderNo:
+      type: "string"
+      pattern: "^[A-Za-z0-9-]{1,64}$"
+    status:
+      "$ref": "./workorder.schemas.yaml#/WorkOrderStatus"
+    updatedAt:
+      type: "string"
+      format: "date-time"
+    createdAt:
+      type: "string"
+      format: "date-time"
+    location:
+      "$ref": "./workorder.schemas.yaml#/LocationSnapshot"
+    visibility:
+      "$ref": "./workorder.schemas.yaml#/WorkOrderView"
+    roundNo:
+      type: "integer"
+      format: "int32"
+      minimum: 1
+      maximum: 2147483647
+    version:
+      type: ["integer","null"]
+      format: "int32"
+      minimum: 0
+      maximum: 2147483647
+    reporterId:
+      type: ["string","null"]
+      format: "uuid"
+    recordedBy:
+      type: ["string","null"]
+      format: "uuid"
+    source:
+      anyOf:
+        -
+          "$ref": "./workorder.schemas.yaml#/WorkOrderSource"
+        -
+          type: "null"
+    category:
+      type: ["string","null"]
+      maxLength: 64
+      pattern: "\\S"
+    description:
+      type: ["string","null"]
+      maxLength: 4000
+      pattern: "\\S"
+    requestedInformation:
+      type: ["string","null"]
+      maxLength: 1000
+      pattern: "\\S"
+      description: "待补充时由原报修人及授权宿管查看的补充事项。"
+    originalOrderNo:
+      type: ["string","null"]
+      pattern: "^[A-Za-z0-9-]{1,64}$"
+    mainOrderNo:
+      type: ["string","null"]
+      pattern: "^[A-Za-z0-9-]{1,64}$"
+    sharedStatus:
+      anyOf:
+        -
+          description: "关联报修人可见的主工单共享状态。"
+          "$ref": "./workorder.schemas.yaml#/WorkOrderStatus"
+        -
+          type: "null"
+    responsibleRole:
+      anyOf:
+        -
+          "$ref": "./account.schemas.yaml#/AccountRole"
+        -
+          type: "null"
+    dispatchPath:
+      anyOf:
+        -
+          "$ref": "./repair.schemas.yaml#/DispatchPath"
+        -
+          type: "null"
+    externalRepair:
+      type: "boolean"
+    nextStep:
+      type: "string"
+      maxLength: 1000
+      pattern: "\\S"
+    visit:
+      anyOf:
+        -
+          "$ref": "./repair.schemas.yaml#/VisitWindow"
+        -
+          type: "null"
+    acceptanceOverdue:
+      type: "boolean"
+    canAccept:
+      type: "boolean"
+    timeline:
+      type: "array"
+      items:
+        "$ref": "./workorder.schemas.yaml#/TimelineEntry"
+    attachments:
+      type: "array"
+      items:
+        "$ref": "./attachment.schemas.yaml#/AttachmentSummary"
+    rating:
+      anyOf:
+        -
+          "$ref": "./acceptance.schemas.yaml#/RatingResponse"
+        -
+          type: "null"
+TimelineEntry:
+  type: "object"
+  additionalProperties: false
+  required: ["roundNo","recordedAt","operationType","nextStatus"]
+  properties:
+    roundNo:
+      type: "integer"
+      format: "int32"
+      minimum: 1
+      maximum: 2147483647
+    recordedAt:
+      type: "string"
+      format: "date-time"
+    operationType:
+      type: "string"
+      maxLength: 48
+      pattern: "\\S"
+    actorId:
+      type: ["string","null"]
+      format: "uuid"
+      description: "授权宿管可见。"
+    previousStatus:
+      anyOf:
+        -
+          "$ref": "./workorder.schemas.yaml#/WorkOrderStatus"
+        -
+          type: "null"
+    nextStatus:
+      "$ref": "./workorder.schemas.yaml#/WorkOrderStatus"
+    publicProgress:
+      type: ["string","null"]
+      maxLength: 4000
+      pattern: "\\S"
+    nextStep:
+      type: ["string","null"]
+      maxLength: 1000
+      pattern: "\\S"
+    obstructionReason:
+      type: ["string","null"]
+      maxLength: 1000
+      pattern: "\\S"
+    previousContent:
+      type: ["string","null"]
+      maxLength: 4000
+      pattern: "\\S"
+      description: "仅授权宿管可见。"
+    nextContent:
+      type: ["string","null"]
+      maxLength: 4000
+      pattern: "\\S"
+      description: "仅授权宿管可见。"
+    internalNotes:
+      type: ["string","null"]
+      maxLength: 4000
+      pattern: "\\S"
+    result:
+      type: ["string","null"]
+      maxLength: 4000
+      pattern: "\\S"
+      description: "该轮公开维修结果。"
+WorkOrderSource:
+  type: "string"
+  enum: ["SELF_SERVICE","GROUP_CHAT","OFFLINE"]
+WorkOrderStatus:
+  type: "string"
+  enum: ["PENDING_INTAKE","PENDING_SUPPLEMENT","INTAKE_ACCEPTED","TRANSFERRED","SCHEDULED","IN_REPAIR","PENDING_ACCEPTANCE","PENDING_REWORK","CLOSED","LINKED"]
+WorkOrderView:
+  type: "string"
+  enum: ["REPORTER","ADMIN","WORKER","SHARED"]

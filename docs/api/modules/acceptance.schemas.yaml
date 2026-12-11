@@ -1,0 +1,76 @@
+AcceptanceRequest:
+  description: "仅当前待验收轮次。NOT_FIXED 须填写原因，FIXED 不提交原因。"
+  type: "object"
+  additionalProperties: false
+  required: ["expectedVersion","outcome"]
+  properties:
+    expectedVersion:
+      type: "integer"
+      format: "int32"
+      minimum: 0
+      maximum: 2147483647
+      description: "客户端读取到的工单版本。"
+    outcome:
+      "$ref": "./acceptance.schemas.yaml#/AcceptanceOutcome"
+    reason:
+      type: ["string","null"]
+      maxLength: 1000
+      pattern: "\\S"
+  oneOf:
+    -
+      properties:
+        outcome:
+          const: "FIXED"
+        reason:
+          type: "null"
+    -
+      properties:
+        outcome:
+          const: "NOT_FIXED"
+        reason:
+          type: "string"
+      required: ["reason"]
+CreateRatingRequest:
+  description: "仅本人确认完工后可评一次。1–5 星为送审口径。"
+  type: "object"
+  additionalProperties: false
+  required: ["expectedVersion","score"]
+  properties:
+    expectedVersion:
+      type: "integer"
+      format: "int32"
+      minimum: 0
+      maximum: 2147483647
+      description: "客户端读取到的工单版本。"
+    score:
+      type: "integer"
+      format: "int32"
+      minimum: 1
+      maximum: 5
+    comment:
+      type: ["string","null"]
+      maxLength: 1000
+      pattern: "\\S"
+RatingResponse:
+  type: "object"
+  additionalProperties: false
+  required: ["orderNo","score","submittedAt"]
+  properties:
+    orderNo:
+      type: "string"
+      pattern: "^[A-Za-z0-9-]{1,64}$"
+    score:
+      type: "integer"
+      format: "int32"
+      minimum: 1
+      maximum: 5
+    comment:
+      type: ["string","null"]
+      maxLength: 1000
+      pattern: "\\S"
+    submittedAt:
+      type: "string"
+      format: "date-time"
+AcceptanceOutcome:
+  type: "string"
+  enum: ["FIXED","NOT_FIXED"]

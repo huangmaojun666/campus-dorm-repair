@@ -1,0 +1,121 @@
+BuildingOption:
+  type: "object"
+  additionalProperties: false
+  required: ["buildingId","name"]
+  properties:
+    buildingId:
+      type: "string"
+      format: "uuid"
+    name:
+      type: "string"
+      maxLength: 128
+      pattern: "\\S"
+BuildingOptions:
+  type: "object"
+  additionalProperties: false
+  required: ["items"]
+  properties:
+    items:
+      type: "array"
+      items:
+        "$ref": "./location.schemas.yaml#/BuildingOption"
+LocationResponse:
+  type: "object"
+  additionalProperties: false
+  required: ["locationId","buildingId","locationNumber","locationType","enabled"]
+  properties:
+    locationId:
+      type: "string"
+      format: "uuid"
+    buildingId:
+      type: "string"
+      format: "uuid"
+    locationNumber:
+      type: "string"
+      maxLength: 64
+      pattern: "\\S"
+    locationType:
+      "$ref": "./location.schemas.yaml#/LocationType"
+    enabled:
+      type: "boolean"
+LocationOptions:
+  type: "object"
+  additionalProperties: false
+  required: ["items"]
+  properties:
+    items:
+      type: "array"
+      items:
+        "$ref": "./location.schemas.yaml#/LocationResponse"
+CreateLocationRequest:
+  type: "object"
+  additionalProperties: false
+  required: ["locationNumber","locationType"]
+  properties:
+    locationNumber:
+      type: "string"
+      maxLength: 64
+      pattern: "\\S"
+    locationType:
+      "$ref": "./location.schemas.yaml#/LocationType"
+EditLocationRequest:
+  description: "可编辑编号和类型，也可停用地点。至少传一个变更字段。"
+  type: "object"
+  additionalProperties: false
+  properties:
+    locationNumber:
+      type: ["string","null"]
+      maxLength: 64
+      pattern: "\\S"
+    locationType:
+      anyOf:
+        -
+          "$ref": "./location.schemas.yaml#/LocationType"
+        -
+          type: "null"
+    enabled:
+      anyOf:
+        -
+          const: false
+        -
+          type: "null"
+  anyOf:
+    -
+      properties:
+        locationNumber:
+          type: "string"
+      required: ["locationNumber"]
+    -
+      properties:
+        locationType:
+          "$ref": "./location.schemas.yaml#/LocationType"
+      required: ["locationType"]
+    -
+      properties:
+        enabled:
+          const: false
+      required: ["enabled"]
+RepairOptions:
+  description: "类别选项由业务配置给出，并包含「其他」。"
+  type: "object"
+  additionalProperties: false
+  required: ["locations","categories"]
+  properties:
+    locations:
+      type: "array"
+      items:
+        "$ref": "./location.schemas.yaml#/LocationResponse"
+    categories:
+      type: "array"
+      items:
+        type: "string"
+        maxLength: 64
+      minItems: 1
+    emergencyContact:
+      type: ["string","null"]
+      maxLength: 512
+      pattern: "\\S"
+      description: "仅在配置了校方确认的渠道后返回。"
+LocationType:
+  type: "string"
+  enum: ["ROOM","PUBLIC_AREA"]

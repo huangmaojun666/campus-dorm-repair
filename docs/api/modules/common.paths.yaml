@@ -1,0 +1,19 @@
+checkHealth:
+  get:
+    operationId: "checkHealth"
+    tags: ["common"]
+    summary: "应用健康检查。仅返回健康状态。"
+    security: []
+    responses:
+      "200":
+        description: "请求成功。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/Health"
+      "503":
+        description: "应用或数据库暂不可用。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/Health"

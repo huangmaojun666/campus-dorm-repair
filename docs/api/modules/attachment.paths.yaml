@@ -1,0 +1,130 @@
+uploadAttachment:
+  post:
+    operationId: "uploadAttachment"
+    tags: ["attachment"]
+    summary: "逐张预上传 JPG 或 PNG。文件必须非空且可解码。5 MiB 为送审上限。"
+    security:
+      -
+        sessionCookie: []
+        csrfHeader: []
+    requestBody:
+      required: true
+      content:
+        "multipart/form-data":
+          schema:
+            type: "object"
+            additionalProperties: false
+            required: ["file","purpose"]
+            properties:
+              file:
+                type: "string"
+                format: "binary"
+                description: "单张可解码的 JPEG 或 PNG，1 到 5242880 字节。"
+              purpose:
+                "$ref": "./attachment.schemas.yaml#/AttachmentPurpose"
+          encoding:
+            file:
+              contentType: "image/jpeg, image/png"
+            purpose:
+              contentType: "text/plain"
+    responses:
+      "201":
+        description: "提交成功并创建业务记录。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./attachment.schemas.yaml#/AttachmentUploadResponse"
+      "400":
+        description: "非法字段、路径、查询参数、请求体或图片编码。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "401":
+        description: "会话未建立、已失效或凭据无效。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "403":
+        description: "角色、楼栋、工单或附件范围不允许该操作，或 CSRF 校验失败。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "413":
+        description: "单张照片超过 5 MiB 或整个上传请求超过 6 MiB。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "415":
+        description: "不支持的请求内容类型或图片格式。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "501":
+        description: "接口仅提供契约骨架，业务尚未实现。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+downloadAttachment:
+  get:
+    operationId: "downloadAttachment"
+    tags: ["attachment"]
+    summary: "按登录身份、工单授权与附件可见范围读取图片。"
+    security:
+      -
+        sessionCookie: []
+    parameters:
+      -
+        name: "attachmentId"
+        in: "path"
+        required: true
+        schema:
+          type: "string"
+          format: "uuid"
+    responses:
+      "200":
+        description: "请求成功。"
+        content:
+          "image/jpeg":
+            schema:
+              type: "string"
+              format: "binary"
+          "image/png":
+            schema:
+              type: "string"
+              format: "binary"
+      "400":
+        description: "非法字段、路径、查询参数、请求体或图片编码。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "401":
+        description: "会话未建立、已失效或凭据无效。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "403":
+        description: "角色、楼栋、工单或附件范围不允许该操作，或 CSRF 校验失败。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "404":
+        description: "资源不存在或当前身份不可见。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "501":
+        description: "接口仅提供契约骨架，业务尚未实现。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
