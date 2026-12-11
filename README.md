@@ -1,74 +1,90 @@
 # 校园宿舍报修与维修服务管理系统
 
-面向住宿学生、宿舍管理员和维修人员，提供报修提交、审核派单、维修跟踪、完工验收和返修服务，使每张工单的处理过程可查询、可追溯。
+面向住宿学生、宿舍管理员和维修人员。站内流程从报修、受理、派单和接单，经过维修、完工，进入学生验收。外部维修由宿管登记向总包转交及后续反馈。验收未通过时，原单新增一轮维修。已关闭工单故障复发时，由报修人提交关联新单。
 
-## 项目目标与角色
-
-以一个校区的宿舍维修业务为范围，管理房间及公共区域的水电、门锁、设施故障，记录处理人、处理时间和维修结果。
-
-| 角色 | 主要功能 |
+| 角色 | 负责范围 |
 | --- | --- |
-| 学生 | 提交故障描述及照片、查看进度、确认维修结果、申请返修、评价 |
-| 宿舍管理员 | 管理楼栋与房间、审核报修、派单和改派、跟踪超时工单、查看统计 |
-| 维修人员 | 查看分配的工单、接单、更新维修进度、上传维修结果 |
+| 学生 | 提交与补充本人报修，查询进度。主工单报修人负责验收、返修反馈及评价 |
+| 宿舍管理员 | 在所管楼栋代录、审核、关联重复报修、派单与改派，跟进积压并维护房间和公共区域 |
+| 维修人员 | 查看当前指派给本人的任务，接单并登记进展、受阻情况和完工结果 |
 
-业务流程初稿为“提交报修 → 管理员受理与派单 → 维修人员接单与处理 → 学生验收 → 完成”。验收未通过时记录原因并进入返修流程。权限同时按角色、所管楼栋和工单归属限制。
+需求与流程见 [SRS v1.0](docs/requirements/srs-v1.0.md)、[领域类图](models/class-diagram.mmd)、[站内维修顺序图](models/repair-sequence.mmd)、[工单状态图](models/work-order-state.mmd)及[状态转换说明](models/work-order-state-notes.md)。
+
+## 当前交付
+
+仓库处于工程骨架阶段。Compose 可以启动前端、后端和数据库，Flyway 在后端启动时应用基础迁移。前端首页显示后端健康状态。业务 Controller 已接入 Session 授权、请求校验和统一错误结构，通过校验的业务操作当前返回 HTTP `501 NOT_IMPLEMENTED`。健康检查与 CSRF 令牌接口可直接调用。
 
 ## 技术栈
 
-采用前后端分离架构，一个 GitHub 仓库管理全部项目资料。后端采用单体应用，前后端通过 REST API 交换 JSON 数据。
-
 | 部分 | 技术选择 |
 | --- | --- |
-| 后端 | Java 21、Spring Boot 4.0.x、Maven 3.9.x |
-| 数据访问 | MyBatis-Plus 3.5.x，使用 Spring Boot 4 专用 Starter |
-| 数据库 | MySQL 8.4 |
-| 登录与权限 | Spring Security，基于 Session 的登录认证和角色权限控制 |
-| 前端 | Vue 3、TypeScript、Vite |
-| 前端配套 | Element Plus、Vue Router、Pinia、Axios |
-| 前端环境 | Node.js 24 LTS（24.12 或更高的 24.x 版本）、npm |
-| 文件与通知 | 报修照片存储在后端可配置目录，通过第三方邮件服务发送派单和完工通知 |
-| 测试与协作 | Spring Boot Test、Vitest、GitHub Issues、Pull Requests、GitHub Actions |
+| 后端 | Java 21、Maven 3.9.x、Spring Boot 4.0.x、Spring MVC、Bean Validation、Actuator |
+| 数据与迁移 | PostgreSQL 17、MyBatis-Plus 的 Spring Boot 4 Starter、Flyway |
+| 认证 | Spring Security Session、角色授权、CSRF 校验 |
+| 前端 | Vue 3、TypeScript、Vite、Element Plus、Vue Router、Pinia、Axios。Node.js 24 LTS，至少 24.12 |
+| 环境 | Docker Compose、`.env.example`、持久化数据库与照片目录 |
+| 通知 | 第三方邮件服务配置和通知任务模型 |
 
-Spring Boot 提供接口、校验和权限支持，MySQL 保存工单及处理记录。Vue 和 Element Plus 支撑表单、工单列表和管理页面。工程初始化时在 `pom.xml` 和 `package-lock.json` 中锁定具体依赖版本。
+本次工程基线使用 PostgreSQL。SRS v1.0 的 `CON-02` 仍记录旧的 MySQL 8.4 方案，需求基线更新走 SRS 第 7 节的变更流程。5 MiB 照片、1–5 星、48 小时验收超时和 60 秒邮件接收确认沿用送审值。
 
-技术依据见 [Spring Boot 环境要求](https://docs.spring.io/spring-boot/4.0/system-requirements.html)、[MyBatis-Plus 安装说明](https://baomidou.com/getting-started/)和 [Vue 项目创建指南](https://vuejs.org/guide/quick-start)。
+## 本地启动
+
+安装并启动 Docker Desktop。在仓库根目录执行以下 PowerShell 命令。若已有 `.env`，从第二行开始执行。
+
+```powershell
+Copy-Item .env.example .env
+docker compose up --build --wait
+curl.exe -f http://localhost:8080/actuator/health
+```
+
+- 前端首页位于 [localhost:5173](http://localhost:5173/)。
+- 健康检查正常时返回 HTTP `200` 和 `{"status":"UP"}`，并包含数据库连通性检查。邮件作为异步通知的外部依赖，其可用性通过通知任务记录。
+- 端口冲突时可在 `.env` 调整 `FRONTEND_PORT`、`BACKEND_PORT` 或 `POSTGRES_PORT`。后端和数据库使用 Compose 服务名通信。
+- 用 `docker compose logs -f backend` 查看后端日志，用 `docker compose down` 停止容器。具名数据卷供再次启动时使用。
+
+需要分别调试时，先用 `docker compose up -d db` 启动 PostgreSQL，然后在两个终端分别执行以下命令。默认配置可直接配合示例数据库账号运行。自定义数据库连接时，在后端终端设置 `JDBC_URL`、`POSTGRES_USER` 和 `POSTGRES_PASSWORD`。
+
+```powershell
+Set-Location backend
+mvn spring-boot:run
+```
+
+```powershell
+Set-Location frontend
+npm ci
+npm run dev
+```
+
+Vite 和 Compose 前端都将业务 API 与健康检查代理给后端。若本地 Maven 使用自定义服务端口，在 `.env` 同步设置 `BACKEND_PORT`。
 
 ## 仓库结构
 
-```text
-campus-dorm-repair/
-├── .github/
-│   ├── ISSUE_TEMPLATE/       # 用户故事、缺陷和任务模板
-│   ├── workflows/            # 后续添加构建、测试与部署流程
-│   └── pull_request_template.md
-├── backend/                  # Java 后端工程及后端测试
-├── frontend/                 # Vue 前端工程及前端测试
-├── database/                 # 建表、变更和演示数据 SQL
-├── docs/
-│   ├── research/             # 调研计划、访谈纪要、问卷、竞品分析和调研报告
-│   ├── requirements/         # 用户故事汇总、SRS、需求追溯矩阵和变更记录
-│   ├── design/               # 概要/详细设计、API 文档、架构决策和评审记录
-│   ├── testing/              # 测试计划、验收用例和测试报告
-│   ├── iterations/           # 团队分工、迭代计划和回顾
-│   ├── retrospectives/       # 阶段问题、AI 使用与改进反思
-│   ├── deployment/           # 部署与演示说明
-│   └── ai/                   # AI 使用记录和使用报告
-├── models/                   # 用例图、类图、状态图等模型源文件与导出图
-├── .gitignore
-└── README.md
-```
-
-空目录中的 `.gitkeep` 用于保留目录结构。第一周的调研计划放在 `docs/research/`，团队成员与分工放在 `docs/iterations/`，选题说明提交为 GitHub Issue。
+| 目录 | 职责 |
+| --- | --- |
+| `backend/src/main/java/org/campusrepair/` | 按账号、地点、工单、维修、验收、附件和通知拆分后端模块 |
+| `backend/src/main/resources/db/migration/` | Flyway 数据库迁移入口 |
+| `frontend/src/app/` | Vue 应用入口和启动页 |
+| `frontend/src/shared/` | 通用 HTTP 客户端和 OpenAPI 类型。业务页面随开发进度加入 `src/features/` |
+| `docs/api/` | OpenAPI 根文件及业务模块契约 |
+| `docs/requirements/`、`models/` | SRS、需求追溯和 UML 源文件 |
+| `docs/design/`、`docs/testing/`、`docs/iterations/` | 设计记录、验收资料和迭代计划 |
+| `docs/research/`、`docs/retrospectives/`、`docs/deployment/`、`docs/ai/` | 调研、阶段复盘、部署及 AI 使用记录 |
+| `database/` | 演示数据预留目录 |
 
 阶段复盘见[需求分析与建模：典型问题、AI 使用与反思](docs/retrospectives/requirements-analysis-and-modeling.md)。
 
-工程初始化后，后端按 `controller`、`service`、`mapper`、`entity`、`dto`、`config` 分层，测试放在 `src/test/`。前端按 `views`、`components`、`api`、`router`、`stores`、`types` 组织，页面按报修、派单、维修等业务模块划分。
+## 接口与协作
 
-## GitHub 协作
+五位成员的负责范围和跨模块交接见 [五人开发分工](docs/iterations/team-assignment.md)。
 
-需求、缺陷和任务先建 Issue，再从 `main` 创建工作分支。完成后 push 工作分支，提交关联 Issue 的 PR。每个 Issue 分配负责人并归入对应 Milestone。
+[OpenAPI 契约](docs/api/openapi.yaml)与 `docs/api/modules/` 一起使用。业务接口前缀为 `/api/v1`。会话写请求先从 `GET /api/v1/auth/csrf` 获取令牌，再携带返回的请求头和同一个会话 Cookie。错误体统一包含 `code`、`message`、`fieldErrors`。数据库、通知、附件及权限规则见 [开发规范](AGENTS.md)。
 
-GitHub 分支保护应配置为 `main` 通过 PR 合并，至少一位成员评审通过。工程初始化时配置 Actions 构建与测试，并将检查通过设为合并条件。
+改动接口时先更新 OpenAPI，再同步 Java DTO、Controller 和前端类型。需求、缺陷和任务先建 Issue，分配负责人并归入对应 Milestone；从 `main` 创建工作分支，完成后提交关联 Issue 的 PR，经评审后合并。GitHub 分支保护应要求 PR 至少一位成员评审通过，并将 Actions 检查通过设为合并条件。若在 PR 中使用了 AI 辅助，说明用途、涉及文件和人工验证情况，并将记录放入 `docs/ai/`。
 
-本地配置使用环境变量或被忽略的本地配置文件，仓库保留配置示例。AI 辅助产出在 PR 中说明用途、涉及文件和人工验证情况，并汇总到 `docs/ai/`。
+```powershell
+mvn -f backend/pom.xml verify
+npm --prefix frontend ci
+npm --prefix frontend run api:types
+npm --prefix frontend run type-check
+npm --prefix frontend run build
+```

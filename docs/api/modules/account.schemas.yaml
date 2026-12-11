@@ -1,0 +1,61 @@
+CsrfTokenResponse:
+  type: "object"
+  additionalProperties: false
+  required: ["headerName","token"]
+  properties:
+    headerName:
+      type: "string"
+      maxLength: 80
+      pattern: "\\S"
+    token:
+      type: "string"
+      maxLength: 256
+      pattern: "\\S"
+LoginRequest:
+  type: "object"
+  additionalProperties: false
+  required: ["loginId","password"]
+  properties:
+    loginId:
+      type: "string"
+      maxLength: 128
+      pattern: "\\S"
+    password:
+      type: "string"
+      maxLength: 256
+      pattern: "\\S"
+      description: "账号凭据。"
+SessionResponse:
+  type: "object"
+  additionalProperties: false
+  required: ["accountId","role"]
+  properties:
+    accountId:
+      type: "string"
+      format: "uuid"
+    role:
+      "$ref": "./account.schemas.yaml#/AccountRole"
+AccountOption:
+  type: "object"
+  additionalProperties: false
+  required: ["accountId","loginId"]
+  properties:
+    accountId:
+      type: "string"
+      format: "uuid"
+    loginId:
+      type: "string"
+      maxLength: 128
+      pattern: "\\S"
+AccountOptions:
+  type: "object"
+  additionalProperties: false
+  required: ["items"]
+  properties:
+    items:
+      type: "array"
+      items:
+        "$ref": "./account.schemas.yaml#/AccountOption"
+AccountRole:
+  type: "string"
+  enum: ["STUDENT","DORM_ADMIN","REPAIR_WORKER"]

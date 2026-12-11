@@ -1,0 +1,198 @@
+openapi: "3.1.1"
+info:
+  title: "校园宿舍报修与维修服务管理 API"
+  version: "0.1.0"
+  description: "依据 SRS v1.0 及三个 UML 模型。业务路径采用 Session 和角色授权。项目骨架中的业务路由通过校验后返回 501。"
+servers:
+  -
+    url: "/"
+paths:
+  "/actuator/health":
+    "$ref": "./modules/common.paths.yaml#/checkHealth"
+  "/api/v1/auth/csrf":
+    "$ref": "./modules/account.paths.yaml#/getCsrfToken"
+  "/api/v1/auth/login":
+    "$ref": "./modules/account.paths.yaml#/login"
+  "/api/v1/auth/session":
+    "$ref": "./modules/account.paths.yaml#/getSession"
+  "/api/v1/auth/logout":
+    "$ref": "./modules/account.paths.yaml#/logout"
+  "/api/v1/accounts/reporters":
+    "$ref": "./modules/account.paths.yaml#/findReporters"
+  "/api/v1/accounts/repair-workers":
+    "$ref": "./modules/account.paths.yaml#/findRepairWorkers"
+  "/api/v1/repair-options":
+    "$ref": "./modules/location.paths.yaml#/getRepairOptions"
+  "/api/v1/buildings":
+    "$ref": "./modules/location.paths.yaml#/listBuildings"
+  "/api/v1/buildings/{buildingId}/locations":
+    "$ref": "./modules/location.paths.yaml#/listLocations"
+  "/api/v1/buildings/{buildingId}/locations/{locationId}":
+    "$ref": "./modules/location.paths.yaml#/editLocation"
+  "/api/v1/attachments":
+    "$ref": "./modules/attachment.paths.yaml#/uploadAttachment"
+  "/api/v1/attachments/{attachmentId}":
+    "$ref": "./modules/attachment.paths.yaml#/downloadAttachment"
+  "/api/v1/work-orders":
+    "$ref": "./modules/workorder.paths.yaml#/createWorkOrder"
+  "/api/v1/work-orders/on-behalf":
+    "$ref": "./modules/workorder.paths.yaml#/recordWorkOrder"
+  "/api/v1/work-orders/{orderNo}":
+    "$ref": "./modules/workorder.paths.yaml#/getWorkOrder"
+  "/api/v1/work-orders/{orderNo}/intake":
+    "$ref": "./modules/workorder.paths.yaml#/acceptIntake"
+  "/api/v1/work-orders/{orderNo}/request-supplement":
+    "$ref": "./modules/workorder.paths.yaml#/requestSupplement"
+  "/api/v1/work-orders/{orderNo}/supplements":
+    "$ref": "./modules/workorder.paths.yaml#/submitSupplement"
+  "/api/v1/work-orders/{orderNo}/duplicate-link":
+    "$ref": "./modules/workorder.paths.yaml#/linkDuplicate"
+  "/api/v1/work-orders/{orderNo}/rounds/{roundNo}/dispatch":
+    "$ref": "./modules/repair.paths.yaml#/dispatchOrder"
+  "/api/v1/work-orders/{orderNo}/rounds/{roundNo}/external-transfer":
+    "$ref": "./modules/repair.paths.yaml#/transferExternally"
+  "/api/v1/work-orders/{orderNo}/rounds/{roundNo}/external-schedule":
+    "$ref": "./modules/repair.paths.yaml#/scheduleExternalVisit"
+  "/api/v1/work-orders/{orderNo}/rounds/{roundNo}/appointment":
+    "$ref": "./modules/repair.paths.yaml#/adjustVisit"
+  "/api/v1/work-orders/{orderNo}/rounds/{roundNo}/reassignment":
+    "$ref": "./modules/repair.paths.yaml#/reassignRepair"
+  "/api/v1/my/tasks":
+    "$ref": "./modules/repair.paths.yaml#/listMyTasks"
+  "/api/v1/work-orders/{orderNo}/rounds/{roundNo}/claim":
+    "$ref": "./modules/repair.paths.yaml#/claimTask"
+  "/api/v1/work-orders/{orderNo}/rounds/{roundNo}/external-start":
+    "$ref": "./modules/repair.paths.yaml#/recordExternalStart"
+  "/api/v1/work-orders/{orderNo}/rounds/{roundNo}/progress":
+    "$ref": "./modules/repair.paths.yaml#/recordProgress"
+  "/api/v1/work-orders/{orderNo}/rounds/{roundNo}/obstructions":
+    "$ref": "./modules/repair.paths.yaml#/recordObstruction"
+  "/api/v1/work-orders/{orderNo}/rounds/{roundNo}/completion":
+    "$ref": "./modules/repair.paths.yaml#/completeRepair"
+  "/api/v1/work-orders/{orderNo}/rounds/{roundNo}/result":
+    "$ref": "./modules/repair.paths.yaml#/getRepairResult"
+  "/api/v1/work-orders/{orderNo}/rounds/{roundNo}/acceptance":
+    "$ref": "./modules/acceptance.paths.yaml#/submitAcceptance"
+  "/api/v1/work-orders/{orderNo}/rating":
+    "$ref": "./modules/acceptance.paths.yaml#/submitRating"
+components:
+  securitySchemes:
+    sessionCookie:
+      type: "apiKey"
+      in: "cookie"
+      name: "JSESSIONID"
+      description: "登录成功返回的 HTTP 会话 Cookie。"
+    csrfHeader:
+      type: "apiKey"
+      in: "header"
+      name: "X-CSRF-TOKEN"
+      description: "从 GET /api/v1/auth/csrf 获取。令牌须与 Cookie 对应。"
+  schemas:
+    ApiError:
+      "$ref": "./modules/common.schemas.yaml#/ApiError"
+    FieldError:
+      "$ref": "./modules/common.schemas.yaml#/FieldError"
+    Health:
+      "$ref": "./modules/common.schemas.yaml#/Health"
+    CsrfTokenResponse:
+      "$ref": "./modules/account.schemas.yaml#/CsrfTokenResponse"
+    LoginRequest:
+      "$ref": "./modules/account.schemas.yaml#/LoginRequest"
+    SessionResponse:
+      "$ref": "./modules/account.schemas.yaml#/SessionResponse"
+    AccountOption:
+      "$ref": "./modules/account.schemas.yaml#/AccountOption"
+    AccountOptions:
+      "$ref": "./modules/account.schemas.yaml#/AccountOptions"
+    AccountRole:
+      "$ref": "./modules/account.schemas.yaml#/AccountRole"
+    BuildingOption:
+      "$ref": "./modules/location.schemas.yaml#/BuildingOption"
+    BuildingOptions:
+      "$ref": "./modules/location.schemas.yaml#/BuildingOptions"
+    LocationResponse:
+      "$ref": "./modules/location.schemas.yaml#/LocationResponse"
+    LocationOptions:
+      "$ref": "./modules/location.schemas.yaml#/LocationOptions"
+    CreateLocationRequest:
+      "$ref": "./modules/location.schemas.yaml#/CreateLocationRequest"
+    EditLocationRequest:
+      "$ref": "./modules/location.schemas.yaml#/EditLocationRequest"
+    RepairOptions:
+      "$ref": "./modules/location.schemas.yaml#/RepairOptions"
+    LocationType:
+      "$ref": "./modules/location.schemas.yaml#/LocationType"
+    CreateWorkOrderRequest:
+      "$ref": "./modules/workorder.schemas.yaml#/CreateWorkOrderRequest"
+    RecordWorkOrderRequest:
+      "$ref": "./modules/workorder.schemas.yaml#/RecordWorkOrderRequest"
+    ExpectedVersionRequest:
+      "$ref": "./modules/workorder.schemas.yaml#/ExpectedVersionRequest"
+    RequestSupplementRequest:
+      "$ref": "./modules/workorder.schemas.yaml#/RequestSupplementRequest"
+    SubmitSupplementRequest:
+      "$ref": "./modules/workorder.schemas.yaml#/SubmitSupplementRequest"
+    LinkDuplicateRequest:
+      "$ref": "./modules/workorder.schemas.yaml#/LinkDuplicateRequest"
+    WorkOrderChange:
+      "$ref": "./modules/workorder.schemas.yaml#/WorkOrderChange"
+    LocationSnapshot:
+      "$ref": "./modules/workorder.schemas.yaml#/LocationSnapshot"
+    WorkOrderListItem:
+      "$ref": "./modules/workorder.schemas.yaml#/WorkOrderListItem"
+    WorkOrderPage:
+      "$ref": "./modules/workorder.schemas.yaml#/WorkOrderPage"
+    WorkOrderDetail:
+      "$ref": "./modules/workorder.schemas.yaml#/WorkOrderDetail"
+    TimelineEntry:
+      "$ref": "./modules/workorder.schemas.yaml#/TimelineEntry"
+    WorkOrderSource:
+      "$ref": "./modules/workorder.schemas.yaml#/WorkOrderSource"
+    WorkOrderStatus:
+      "$ref": "./modules/workorder.schemas.yaml#/WorkOrderStatus"
+    WorkOrderView:
+      "$ref": "./modules/workorder.schemas.yaml#/WorkOrderView"
+    VisitWindow:
+      "$ref": "./modules/repair.schemas.yaml#/VisitWindow"
+    DispatchRequest:
+      "$ref": "./modules/repair.schemas.yaml#/DispatchRequest"
+    ExternalTransferRequest:
+      "$ref": "./modules/repair.schemas.yaml#/ExternalTransferRequest"
+    ExternalScheduleRequest:
+      "$ref": "./modules/repair.schemas.yaml#/ExternalScheduleRequest"
+    AdjustVisitRequest:
+      "$ref": "./modules/repair.schemas.yaml#/AdjustVisitRequest"
+    ReassignmentRequest:
+      "$ref": "./modules/repair.schemas.yaml#/ReassignmentRequest"
+    StartExternalRequest:
+      "$ref": "./modules/repair.schemas.yaml#/StartExternalRequest"
+    ProgressRequest:
+      "$ref": "./modules/repair.schemas.yaml#/ProgressRequest"
+    ObstructionRequest:
+      "$ref": "./modules/repair.schemas.yaml#/ObstructionRequest"
+    CompletionRequest:
+      "$ref": "./modules/repair.schemas.yaml#/CompletionRequest"
+    RepairTaskItem:
+      "$ref": "./modules/repair.schemas.yaml#/RepairTaskItem"
+    RepairTaskPage:
+      "$ref": "./modules/repair.schemas.yaml#/RepairTaskPage"
+    RepairResultResponse:
+      "$ref": "./modules/repair.schemas.yaml#/RepairResultResponse"
+    DispatchPath:
+      "$ref": "./modules/repair.schemas.yaml#/DispatchPath"
+    AcceptanceRequest:
+      "$ref": "./modules/acceptance.schemas.yaml#/AcceptanceRequest"
+    CreateRatingRequest:
+      "$ref": "./modules/acceptance.schemas.yaml#/CreateRatingRequest"
+    RatingResponse:
+      "$ref": "./modules/acceptance.schemas.yaml#/RatingResponse"
+    AcceptanceOutcome:
+      "$ref": "./modules/acceptance.schemas.yaml#/AcceptanceOutcome"
+    AttachmentUploadResponse:
+      "$ref": "./modules/attachment.schemas.yaml#/AttachmentUploadResponse"
+    AttachmentSummary:
+      "$ref": "./modules/attachment.schemas.yaml#/AttachmentSummary"
+    AttachmentPurpose:
+      "$ref": "./modules/attachment.schemas.yaml#/AttachmentPurpose"
+    AttachmentVisibility:
+      "$ref": "./modules/attachment.schemas.yaml#/AttachmentVisibility"

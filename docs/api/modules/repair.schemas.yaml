@@ -1,0 +1,311 @@
+VisitWindow:
+  description: "预计上门时段。"
+  type: "object"
+  additionalProperties: false
+  required: ["startAt","endAt","attendanceRequirement"]
+  properties:
+    startAt:
+      type: "string"
+      format: "date-time"
+    endAt:
+      type: "string"
+      format: "date-time"
+      description: "必须晚于 startAt。"
+    attendanceRequirement:
+      type: "string"
+      maxLength: 500
+      pattern: "\\S"
+      description: "在场要求。填写是否需要在场及必要说明。"
+DispatchRequest:
+  description: "站内派单。维修账号须启用。"
+  type: "object"
+  additionalProperties: false
+  required: ["expectedVersion","workerId","visit"]
+  properties:
+    expectedVersion:
+      type: "integer"
+      format: "int32"
+      minimum: 0
+      maximum: 2147483647
+      description: "客户端读取到的工单版本。"
+    workerId:
+      type: "string"
+      format: "uuid"
+    visit:
+      "$ref": "./repair.schemas.yaml#/VisitWindow"
+ExternalTransferRequest:
+  description: "登记本轮实际转交。"
+  type: "object"
+  additionalProperties: false
+  required: ["expectedVersion","externalRecipient","transferredAt"]
+  properties:
+    expectedVersion:
+      type: "integer"
+      format: "int32"
+      minimum: 0
+      maximum: 2147483647
+      description: "客户端读取到的工单版本。"
+    externalRecipient:
+      type: "string"
+      maxLength: 128
+      pattern: "\\S"
+    transferredAt:
+      type: "string"
+      format: "date-time"
+ExternalScheduleRequest:
+  description: "已外部转交后登记总包反馈。"
+  type: "object"
+  additionalProperties: false
+  required: ["expectedVersion","visit"]
+  properties:
+    expectedVersion:
+      type: "integer"
+      format: "int32"
+      minimum: 0
+      maximum: 2147483647
+      description: "客户端读取到的工单版本。"
+    externalArrangement:
+      type: ["string","null"]
+      maxLength: 1000
+      pattern: "\\S"
+    visit:
+      "$ref": "./repair.schemas.yaml#/VisitWindow"
+AdjustVisitRequest:
+  type: "object"
+  additionalProperties: false
+  required: ["expectedVersion","visit","reason"]
+  properties:
+    expectedVersion:
+      type: "integer"
+      format: "int32"
+      minimum: 0
+      maximum: 2147483647
+      description: "客户端读取到的工单版本。"
+    visit:
+      "$ref": "./repair.schemas.yaml#/VisitWindow"
+    reason:
+      type: "string"
+      maxLength: 1000
+      pattern: "\\S"
+ReassignmentRequest:
+  description: "站内改派须提供新维修人员。外部改派须提供总包反馈的人员安排。可随改派提交变化后的时段。"
+  type: "object"
+  additionalProperties: false
+  required: ["expectedVersion","path","reason"]
+  properties:
+    expectedVersion:
+      type: "integer"
+      format: "int32"
+      minimum: 0
+      maximum: 2147483647
+      description: "客户端读取到的工单版本。"
+    path:
+      description: "必须与工单当前轮次的路径一致。"
+      "$ref": "./repair.schemas.yaml#/DispatchPath"
+    workerId:
+      type: ["string","null"]
+      format: "uuid"
+    externalArrangement:
+      type: ["string","null"]
+      maxLength: 1000
+      pattern: "\\S"
+    visit:
+      anyOf:
+        -
+          "$ref": "./repair.schemas.yaml#/VisitWindow"
+        -
+          type: "null"
+    reason:
+      type: "string"
+      maxLength: 1000
+      pattern: "\\S"
+  oneOf:
+    -
+      properties:
+        path:
+          const: "INTERNAL"
+        workerId:
+          type: "string"
+          format: "uuid"
+        externalArrangement:
+          type: "null"
+      required: ["workerId"]
+    -
+      properties:
+        path:
+          const: "EXTERNAL"
+        workerId:
+          type: "null"
+        externalArrangement:
+          type: "string"
+      required: ["externalArrangement"]
+StartExternalRequest:
+  type: "object"
+  additionalProperties: false
+  required: ["expectedVersion","startedAt"]
+  properties:
+    expectedVersion:
+      type: "integer"
+      format: "int32"
+      minimum: 0
+      maximum: 2147483647
+      description: "客户端读取到的工单版本。"
+    startedAt:
+      type: "string"
+      format: "date-time"
+ProgressRequest:
+  description: "至少填写公开进展或内部协调记录。读接口按角色提供相应字段。"
+  type: "object"
+  additionalProperties: false
+  required: ["expectedVersion"]
+  properties:
+    expectedVersion:
+      type: "integer"
+      format: "int32"
+      minimum: 0
+      maximum: 2147483647
+      description: "客户端读取到的工单版本。"
+    publicProgress:
+      type: ["string","null"]
+      maxLength: 4000
+      pattern: "\\S"
+    internalNotes:
+      type: ["string","null"]
+      maxLength: 4000
+      pattern: "\\S"
+  anyOf:
+    -
+      properties:
+        publicProgress:
+          type: "string"
+      required: ["publicProgress"]
+    -
+      properties:
+        internalNotes:
+          type: "string"
+      required: ["internalNotes"]
+ObstructionRequest:
+  type: "object"
+  additionalProperties: false
+  required: ["expectedVersion","reason","nextStep"]
+  properties:
+    expectedVersion:
+      type: "integer"
+      format: "int32"
+      minimum: 0
+      maximum: 2147483647
+      description: "客户端读取到的工单版本。"
+    reason:
+      type: "string"
+      maxLength: 1000
+      pattern: "\\S"
+    nextStep:
+      type: "string"
+      maxLength: 1000
+      pattern: "\\S"
+CompletionRequest:
+  description: "登记本轮完工结果。照片使用结果照片引用。"
+  type: "object"
+  additionalProperties: false
+  required: ["expectedVersion","repairResult"]
+  properties:
+    expectedVersion:
+      type: "integer"
+      format: "int32"
+      minimum: 0
+      maximum: 2147483647
+      description: "客户端读取到的工单版本。"
+    repairResult:
+      type: "string"
+      maxLength: 4000
+      pattern: "\\S"
+    photoRefs:
+      type: ["array","null"]
+      items:
+        type: "string"
+        maxLength: 256
+        pattern: "\\S"
+      description: "通过附件上传接口取得的临时引用。引用必须属于当前会话及相应用途。"
+RepairTaskItem:
+  type: "object"
+  additionalProperties: false
+  required: ["orderNo","roundNo","version","status","location","description","visit"]
+  properties:
+    orderNo:
+      type: "string"
+      pattern: "^[A-Za-z0-9-]{1,64}$"
+    roundNo:
+      type: "integer"
+      format: "int32"
+      minimum: 1
+      maximum: 2147483647
+    version:
+      type: "integer"
+      format: "int32"
+      minimum: 0
+      maximum: 2147483647
+    status:
+      "$ref": "./workorder.schemas.yaml#/WorkOrderStatus"
+    location:
+      "$ref": "./workorder.schemas.yaml#/LocationSnapshot"
+    category:
+      type: ["string","null"]
+      maxLength: 64
+      pattern: "\\S"
+    description:
+      type: "string"
+      maxLength: 4000
+      pattern: "\\S"
+    visit:
+      "$ref": "./repair.schemas.yaml#/VisitWindow"
+RepairTaskPage:
+  type: "object"
+  additionalProperties: false
+  required: ["items","page","size","total"]
+  properties:
+    items:
+      type: "array"
+      items:
+        "$ref": "./repair.schemas.yaml#/RepairTaskItem"
+    page:
+      type: "integer"
+      format: "int32"
+      minimum: 1
+      maximum: 2147483647
+    size:
+      type: "integer"
+      format: "int32"
+      minimum: 1
+      maximum: 100
+    total:
+      type: "integer"
+      format: "int64"
+      minimum: 0
+RepairResultResponse:
+  description: "关联报修人只可查看公开结果和允许共享的照片。"
+  type: "object"
+  additionalProperties: false
+  required: ["orderNo","roundNo","repairResult","completedAt","photos"]
+  properties:
+    orderNo:
+      type: "string"
+      pattern: "^[A-Za-z0-9-]{1,64}$"
+    roundNo:
+      type: "integer"
+      format: "int32"
+      minimum: 1
+      maximum: 2147483647
+    repairResult:
+      type: "string"
+      maxLength: 4000
+      pattern: "\\S"
+    completedAt:
+      type: "string"
+      format: "date-time"
+    photos:
+      type: "array"
+      items:
+        "$ref": "./attachment.schemas.yaml#/AttachmentSummary"
+DispatchPath:
+  type: "string"
+  enum: ["INTERNAL","EXTERNAL"]

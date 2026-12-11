@@ -1,0 +1,274 @@
+getRepairOptions:
+  get:
+    operationId: "getRepairOptions"
+    tags: ["location"]
+    summary: "返回有权选择的启用地点、可选类别及配置了的紧急联系渠道。"
+    x-required-roles: ["STUDENT","DORM_ADMIN"]
+    security:
+      -
+        sessionCookie: []
+    responses:
+      "200":
+        description: "请求成功。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./location.schemas.yaml#/RepairOptions"
+      "401":
+        description: "会话未建立、已失效或凭据无效。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "403":
+        description: "角色、楼栋、工单或附件范围不允许该操作，或 CSRF 校验失败。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "501":
+        description: "接口仅提供契约骨架，业务尚未实现。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+listBuildings:
+  get:
+    operationId: "listBuildings"
+    tags: ["location"]
+    summary: "列出宿管管理范围内的楼栋。"
+    x-required-roles: ["DORM_ADMIN"]
+    security:
+      -
+        sessionCookie: []
+    responses:
+      "200":
+        description: "请求成功。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./location.schemas.yaml#/BuildingOptions"
+      "401":
+        description: "会话未建立、已失效或凭据无效。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "403":
+        description: "角色、楼栋、工单或附件范围不允许该操作，或 CSRF 校验失败。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "501":
+        description: "接口仅提供契约骨架，业务尚未实现。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+listLocations:
+  get:
+    operationId: "listLocations"
+    tags: ["location"]
+    summary: "查询所管楼栋的房间和公共区域，包含停用地点。"
+    x-required-roles: ["DORM_ADMIN"]
+    security:
+      -
+        sessionCookie: []
+    parameters:
+      -
+        name: "buildingId"
+        in: "path"
+        required: true
+        schema:
+          type: "string"
+          format: "uuid"
+    responses:
+      "200":
+        description: "请求成功。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./location.schemas.yaml#/LocationOptions"
+      "400":
+        description: "非法字段、路径、查询参数、请求体或图片编码。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "401":
+        description: "会话未建立、已失效或凭据无效。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "403":
+        description: "角色、楼栋、工单或附件范围不允许该操作，或 CSRF 校验失败。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "404":
+        description: "资源不存在或当前身份不可见。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "501":
+        description: "接口仅提供契约骨架，业务尚未实现。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+  post:
+    operationId: "createLocation"
+    tags: ["location"]
+    summary: "在所管楼栋新增地点。编号在同楼栋同类型内唯一。"
+    x-required-roles: ["DORM_ADMIN"]
+    security:
+      -
+        sessionCookie: []
+        csrfHeader: []
+    parameters:
+      -
+        name: "buildingId"
+        in: "path"
+        required: true
+        schema:
+          type: "string"
+          format: "uuid"
+    requestBody:
+      required: true
+      content:
+        "application/json":
+          schema:
+            "$ref": "./location.schemas.yaml#/CreateLocationRequest"
+    responses:
+      "201":
+        description: "提交成功并创建业务记录。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./location.schemas.yaml#/LocationResponse"
+      "400":
+        description: "非法字段、路径、查询参数、请求体或图片编码。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "401":
+        description: "会话未建立、已失效或凭据无效。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "403":
+        description: "角色、楼栋、工单或附件范围不允许该操作，或 CSRF 校验失败。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "404":
+        description: "资源不存在或当前身份不可见。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "409":
+        description: "工单版本、当前轮次、状态、提交标识或资源唯一性冲突。客户端应依据错误码提示刷新或修正输入。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "415":
+        description: "不支持的请求内容类型或图片格式。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "501":
+        description: "接口仅提供契约骨架，业务尚未实现。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+editLocation:
+  patch:
+    operationId: "editLocation"
+    tags: ["location"]
+    summary: "编辑或停用地点。历史工单继续使用登记时的地点快照。"
+    x-required-roles: ["DORM_ADMIN"]
+    security:
+      -
+        sessionCookie: []
+        csrfHeader: []
+    parameters:
+      -
+        name: "buildingId"
+        in: "path"
+        required: true
+        schema:
+          type: "string"
+          format: "uuid"
+      -
+        name: "locationId"
+        in: "path"
+        required: true
+        schema:
+          type: "string"
+          format: "uuid"
+    requestBody:
+      required: true
+      content:
+        "application/json":
+          schema:
+            "$ref": "./location.schemas.yaml#/EditLocationRequest"
+    responses:
+      "200":
+        description: "请求成功。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./location.schemas.yaml#/LocationResponse"
+      "400":
+        description: "非法字段、路径、查询参数、请求体或图片编码。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "401":
+        description: "会话未建立、已失效或凭据无效。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "403":
+        description: "角色、楼栋、工单或附件范围不允许该操作，或 CSRF 校验失败。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "404":
+        description: "资源不存在或当前身份不可见。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "409":
+        description: "工单版本、当前轮次、状态、提交标识或资源唯一性冲突。客户端应依据错误码提示刷新或修正输入。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "415":
+        description: "不支持的请求内容类型或图片格式。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "501":
+        description: "接口仅提供契约骨架，业务尚未实现。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"

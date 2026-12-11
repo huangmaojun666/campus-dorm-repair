@@ -1,0 +1,155 @@
+submitAcceptance:
+  post:
+    operationId: "submitAcceptance"
+    tags: ["acceptance"]
+    summary: "同一轮只允许主工单报修人一次验收决定，验收失败保留本轮记录并创建返修轮次。"
+    x-required-roles: ["STUDENT"]
+    security:
+      -
+        sessionCookie: []
+        csrfHeader: []
+    parameters:
+      -
+        name: "orderNo"
+        in: "path"
+        required: true
+        schema:
+          type: "string"
+          pattern: "^[A-Za-z0-9-]{1,64}$"
+      -
+        name: "roundNo"
+        in: "path"
+        required: true
+        schema:
+          type: "integer"
+          format: "int32"
+          minimum: 1
+          maximum: 2147483647
+    requestBody:
+      required: true
+      content:
+        "application/json":
+          schema:
+            "$ref": "./acceptance.schemas.yaml#/AcceptanceRequest"
+    responses:
+      "201":
+        description: "提交成功并创建业务记录。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./workorder.schemas.yaml#/WorkOrderChange"
+      "400":
+        description: "非法字段、路径、查询参数、请求体或图片编码。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "401":
+        description: "会话未建立、已失效或凭据无效。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "403":
+        description: "角色、楼栋、工单或附件范围不允许该操作，或 CSRF 校验失败。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "404":
+        description: "资源不存在或当前身份不可见。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "409":
+        description: "工单版本、当前轮次、状态、提交标识或资源唯一性冲突。客户端应依据错误码提示刷新或修正输入。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "415":
+        description: "不支持的请求内容类型或图片格式。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "501":
+        description: "接口仅提供契约骨架，业务尚未实现。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+submitRating:
+  post:
+    operationId: "submitRating"
+    tags: ["acceptance"]
+    summary: "本人确认修好后可提交一次评分和可选意见。"
+    x-required-roles: ["STUDENT"]
+    security:
+      -
+        sessionCookie: []
+        csrfHeader: []
+    parameters:
+      -
+        name: "orderNo"
+        in: "path"
+        required: true
+        schema:
+          type: "string"
+          pattern: "^[A-Za-z0-9-]{1,64}$"
+    requestBody:
+      required: true
+      content:
+        "application/json":
+          schema:
+            "$ref": "./acceptance.schemas.yaml#/CreateRatingRequest"
+    responses:
+      "201":
+        description: "提交成功并创建业务记录。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./acceptance.schemas.yaml#/RatingResponse"
+      "400":
+        description: "非法字段、路径、查询参数、请求体或图片编码。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "401":
+        description: "会话未建立、已失效或凭据无效。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "403":
+        description: "角色、楼栋、工单或附件范围不允许该操作，或 CSRF 校验失败。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "404":
+        description: "资源不存在或当前身份不可见。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "409":
+        description: "工单版本、当前轮次、状态、提交标识或资源唯一性冲突。客户端应依据错误码提示刷新或修正输入。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "415":
+        description: "不支持的请求内容类型或图片格式。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "501":
+        description: "接口仅提供契约骨架，业务尚未实现。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"

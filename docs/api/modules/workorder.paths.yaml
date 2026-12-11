@@ -1,0 +1,561 @@
+createWorkOrder:
+  post:
+    operationId: "createWorkOrder"
+    tags: ["workorder"]
+    summary: "学生提交新报修。故障复发时可关联本人已关闭的原工单，原单保持关闭。"
+    x-required-roles: ["STUDENT"]
+    security:
+      -
+        sessionCookie: []
+        csrfHeader: []
+    requestBody:
+      required: true
+      content:
+        "application/json":
+          schema:
+            "$ref": "./workorder.schemas.yaml#/CreateWorkOrderRequest"
+    responses:
+      "200":
+        description: "同一提交标识及相同报修内容重试，返回原工单。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./workorder.schemas.yaml#/WorkOrderChange"
+      "201":
+        description: "提交成功并创建业务记录。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./workorder.schemas.yaml#/WorkOrderChange"
+      "400":
+        description: "非法字段、路径、查询参数、请求体或图片编码。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "401":
+        description: "会话未建立、已失效或凭据无效。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "403":
+        description: "角色、楼栋、工单或附件范围不允许该操作，或 CSRF 校验失败。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "404":
+        description: "资源不存在或当前身份不可见。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "409":
+        description: "工单版本、当前轮次、状态、提交标识或资源唯一性冲突。客户端应依据错误码提示刷新或修正输入。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "415":
+        description: "不支持的请求内容类型或图片格式。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "501":
+        description: "接口仅提供契约骨架，业务尚未实现。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+  get:
+    operationId: "listWorkOrders"
+    tags: ["workorder"]
+    summary: "学生只查询本人相关工单。宿管可按所管楼栋、状态及验收超时过滤。列表和总数使用相同过滤条件。"
+    x-required-roles: ["STUDENT","DORM_ADMIN"]
+    security:
+      -
+        sessionCookie: []
+    parameters:
+      -
+        name: "page"
+        in: "query"
+        required: false
+        schema:
+          type: "integer"
+          format: "int32"
+          minimum: 1
+          maximum: 2147483647
+          default: 1
+      -
+        name: "size"
+        in: "query"
+        required: false
+        schema:
+          type: "integer"
+          format: "int32"
+          minimum: 1
+          maximum: 100
+          default: 20
+      -
+        name: "buildingId"
+        in: "query"
+        required: false
+        schema:
+          type: "string"
+          format: "uuid"
+      -
+        name: "status"
+        in: "query"
+        required: false
+        schema:
+          "$ref": "./workorder.schemas.yaml#/WorkOrderStatus"
+      -
+        name: "overdueOnly"
+        in: "query"
+        required: false
+        schema:
+          type: "boolean"
+          default: false
+    responses:
+      "200":
+        description: "请求成功。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./workorder.schemas.yaml#/WorkOrderPage"
+      "400":
+        description: "非法字段、路径、查询参数、请求体或图片编码。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "401":
+        description: "会话未建立、已失效或凭据无效。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "403":
+        description: "角色、楼栋、工单或附件范围不允许该操作，或 CSRF 校验失败。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "501":
+        description: "接口仅提供契约骨架，业务尚未实现。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+recordWorkOrder:
+  post:
+    operationId: "recordWorkOrder"
+    tags: ["workorder"]
+    summary: "宿管在所管楼栋代录。须关联可识别的报修学生。"
+    x-required-roles: ["DORM_ADMIN"]
+    security:
+      -
+        sessionCookie: []
+        csrfHeader: []
+    requestBody:
+      required: true
+      content:
+        "application/json":
+          schema:
+            "$ref": "./workorder.schemas.yaml#/RecordWorkOrderRequest"
+    responses:
+      "201":
+        description: "提交成功并创建业务记录。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./workorder.schemas.yaml#/WorkOrderChange"
+      "400":
+        description: "非法字段、路径、查询参数、请求体或图片编码。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "401":
+        description: "会话未建立、已失效或凭据无效。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "403":
+        description: "角色、楼栋、工单或附件范围不允许该操作，或 CSRF 校验失败。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "404":
+        description: "资源不存在或当前身份不可见。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "409":
+        description: "工单版本、当前轮次、状态、提交标识或资源唯一性冲突。客户端应依据错误码提示刷新或修正输入。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "415":
+        description: "不支持的请求内容类型或图片格式。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "501":
+        description: "接口仅提供契约骨架，业务尚未实现。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+getWorkOrder:
+  get:
+    operationId: "getWorkOrder"
+    tags: ["workorder"]
+    summary: "按角色查询工单详情、可见处理历史及验收入口。关联学生通过本人重复单查询共享进度。"
+    security:
+      -
+        sessionCookie: []
+    parameters:
+      -
+        name: "orderNo"
+        in: "path"
+        required: true
+        schema:
+          type: "string"
+          pattern: "^[A-Za-z0-9-]{1,64}$"
+    responses:
+      "200":
+        description: "请求成功。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./workorder.schemas.yaml#/WorkOrderDetail"
+      "400":
+        description: "非法字段、路径、查询参数、请求体或图片编码。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "401":
+        description: "会话未建立、已失效或凭据无效。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "403":
+        description: "角色、楼栋、工单或附件范围不允许该操作，或 CSRF 校验失败。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "404":
+        description: "资源不存在或当前身份不可见。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "501":
+        description: "接口仅提供契约骨架，业务尚未实现。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+acceptIntake:
+  post:
+    operationId: "acceptIntake"
+    tags: ["workorder"]
+    summary: "宿管核实并受理待受理工单，记录受理人和时间。"
+    x-required-roles: ["DORM_ADMIN"]
+    security:
+      -
+        sessionCookie: []
+        csrfHeader: []
+    parameters:
+      -
+        name: "orderNo"
+        in: "path"
+        required: true
+        schema:
+          type: "string"
+          pattern: "^[A-Za-z0-9-]{1,64}$"
+    requestBody:
+      required: true
+      content:
+        "application/json":
+          schema:
+            "$ref": "./workorder.schemas.yaml#/ExpectedVersionRequest"
+    responses:
+      "200":
+        description: "请求成功。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./workorder.schemas.yaml#/WorkOrderChange"
+      "400":
+        description: "非法字段、路径、查询参数、请求体或图片编码。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "401":
+        description: "会话未建立、已失效或凭据无效。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "403":
+        description: "角色、楼栋、工单或附件范围不允许该操作，或 CSRF 校验失败。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "404":
+        description: "资源不存在或当前身份不可见。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "409":
+        description: "工单版本、当前轮次、状态、提交标识或资源唯一性冲突。客户端应依据错误码提示刷新或修正输入。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "415":
+        description: "不支持的请求内容类型或图片格式。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "501":
+        description: "接口仅提供契约骨架，业务尚未实现。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+requestSupplement:
+  post:
+    operationId: "requestSupplement"
+    tags: ["workorder"]
+    summary: "填写所需补充事项并退回。生成补充通知任务。"
+    x-required-roles: ["DORM_ADMIN"]
+    security:
+      -
+        sessionCookie: []
+        csrfHeader: []
+    parameters:
+      -
+        name: "orderNo"
+        in: "path"
+        required: true
+        schema:
+          type: "string"
+          pattern: "^[A-Za-z0-9-]{1,64}$"
+    requestBody:
+      required: true
+      content:
+        "application/json":
+          schema:
+            "$ref": "./workorder.schemas.yaml#/RequestSupplementRequest"
+    responses:
+      "200":
+        description: "请求成功。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./workorder.schemas.yaml#/WorkOrderChange"
+      "400":
+        description: "非法字段、路径、查询参数、请求体或图片编码。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "401":
+        description: "会话未建立、已失效或凭据无效。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "403":
+        description: "角色、楼栋、工单或附件范围不允许该操作，或 CSRF 校验失败。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "404":
+        description: "资源不存在或当前身份不可见。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "409":
+        description: "工单版本、当前轮次、状态、提交标识或资源唯一性冲突。客户端应依据错误码提示刷新或修正输入。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "415":
+        description: "不支持的请求内容类型或图片格式。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "501":
+        description: "接口仅提供契约骨架，业务尚未实现。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+submitSupplement:
+  post:
+    operationId: "submitSupplement"
+    tags: ["workorder"]
+    summary: "原报修人补交信息，保留修改历史及原工单号。"
+    x-required-roles: ["STUDENT"]
+    security:
+      -
+        sessionCookie: []
+        csrfHeader: []
+    parameters:
+      -
+        name: "orderNo"
+        in: "path"
+        required: true
+        schema:
+          type: "string"
+          pattern: "^[A-Za-z0-9-]{1,64}$"
+    requestBody:
+      required: true
+      content:
+        "application/json":
+          schema:
+            "$ref": "./workorder.schemas.yaml#/SubmitSupplementRequest"
+    responses:
+      "201":
+        description: "提交成功并创建业务记录。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./workorder.schemas.yaml#/WorkOrderChange"
+      "400":
+        description: "非法字段、路径、查询参数、请求体或图片编码。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "401":
+        description: "会话未建立、已失效或凭据无效。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "403":
+        description: "角色、楼栋、工单或附件范围不允许该操作，或 CSRF 校验失败。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "404":
+        description: "资源不存在或当前身份不可见。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "409":
+        description: "工单版本、当前轮次、状态、提交标识或资源唯一性冲突。客户端应依据错误码提示刷新或修正输入。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "415":
+        description: "不支持的请求内容类型或图片格式。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "501":
+        description: "接口仅提供契约骨架，业务尚未实现。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+linkDuplicate:
+  post:
+    operationId: "linkDuplicate"
+    tags: ["workorder"]
+    summary: "宿管将尚未独立派发的未关闭公共区域报修关联至同一地点、同一故障的未关闭主单。"
+    x-required-roles: ["DORM_ADMIN"]
+    security:
+      -
+        sessionCookie: []
+        csrfHeader: []
+    parameters:
+      -
+        name: "orderNo"
+        in: "path"
+        required: true
+        schema:
+          type: "string"
+          pattern: "^[A-Za-z0-9-]{1,64}$"
+    requestBody:
+      required: true
+      content:
+        "application/json":
+          schema:
+            "$ref": "./workorder.schemas.yaml#/LinkDuplicateRequest"
+    responses:
+      "201":
+        description: "提交成功并创建业务记录。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./workorder.schemas.yaml#/WorkOrderChange"
+      "400":
+        description: "非法字段、路径、查询参数、请求体或图片编码。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "401":
+        description: "会话未建立、已失效或凭据无效。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "403":
+        description: "角色、楼栋、工单或附件范围不允许该操作，或 CSRF 校验失败。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "404":
+        description: "资源不存在或当前身份不可见。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "409":
+        description: "工单版本、当前轮次、状态、提交标识或资源唯一性冲突。客户端应依据错误码提示刷新或修正输入。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "415":
+        description: "不支持的请求内容类型或图片格式。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "501":
+        description: "接口仅提供契约骨架，业务尚未实现。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"

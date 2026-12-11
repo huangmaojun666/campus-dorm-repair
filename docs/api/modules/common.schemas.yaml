@@ -1,0 +1,40 @@
+ApiError:
+  description: "失败响应。fieldErrors 在无字段错误时为空数组。"
+  type: "object"
+  additionalProperties: false
+  required: ["code","message","fieldErrors"]
+  properties:
+    code:
+      type: "string"
+      maxLength: 64
+      enum: ["VALIDATION_ERROR","MALFORMED_REQUEST","UNAUTHENTICATED","FORBIDDEN","CSRF_INVALID","RESOURCE_NOT_FOUND","VERSION_CONFLICT","ROUND_CONFLICT","INVALID_STATE","DUPLICATE_SUBMISSION","DUPLICATE_LOCATION","ALREADY_RATED","PAYLOAD_TOO_LARGE","UNSUPPORTED_MEDIA_TYPE","NOT_IMPLEMENTED"]
+      description: "VERSION_CONFLICT 表示工单版本过期，ROUND_CONFLICT 表示轮次已变化，INVALID_STATE 表示当前状态或派发路径不允许操作。"
+    message:
+      type: "string"
+      maxLength: 512
+      pattern: "\\S"
+    fieldErrors:
+      type: "array"
+      items:
+        "$ref": "./common.schemas.yaml#/FieldError"
+FieldError:
+  type: "object"
+  additionalProperties: false
+  required: ["field","message"]
+  properties:
+    field:
+      type: "string"
+      maxLength: 256
+      pattern: "\\S"
+    message:
+      type: "string"
+      maxLength: 512
+      pattern: "\\S"
+Health:
+  type: "object"
+  additionalProperties: false
+  required: ["status"]
+  properties:
+    status:
+      type: "string"
+      enum: ["UP","DOWN","OUT_OF_SERVICE","UNKNOWN"]

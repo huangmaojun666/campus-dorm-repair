@@ -1,0 +1,46 @@
+AttachmentUploadResponse:
+  description: "临时引用仅能由上传会话绑定至有权限的工单。"
+  type: "object"
+  additionalProperties: false
+  required: ["uploadRef","purpose","mediaType","byteCount"]
+  properties:
+    uploadRef:
+      type: "string"
+      maxLength: 256
+      pattern: "\\S"
+    purpose:
+      "$ref": "./attachment.schemas.yaml#/AttachmentPurpose"
+    mediaType:
+      type: "string"
+      enum: ["image/jpeg","image/png"]
+    byteCount:
+      type: "integer"
+      format: "int64"
+      minimum: 1
+      maximum: 5242880
+AttachmentSummary:
+  type: "object"
+  additionalProperties: false
+  required: ["attachmentId","purpose","visibility","mediaType","byteCount"]
+  properties:
+    attachmentId:
+      type: "string"
+      format: "uuid"
+    purpose:
+      "$ref": "./attachment.schemas.yaml#/AttachmentPurpose"
+    visibility:
+      "$ref": "./attachment.schemas.yaml#/AttachmentVisibility"
+    mediaType:
+      type: "string"
+      enum: ["image/jpeg","image/png"]
+    byteCount:
+      type: "integer"
+      format: "int64"
+      minimum: 1
+      maximum: 5242880
+AttachmentPurpose:
+  type: "string"
+  enum: ["FAULT_PHOTO","RESULT_PHOTO"]
+AttachmentVisibility:
+  type: "string"
+  enum: ["PRIVATE","SHARED"]

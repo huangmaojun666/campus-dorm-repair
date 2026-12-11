@@ -1,0 +1,230 @@
+getCsrfToken:
+  get:
+    operationId: "getCsrfToken"
+    tags: ["account"]
+    summary: "取得当前会话的 CSRF 头名和令牌。登录及其他写请求应提交该令牌。"
+    security: []
+    responses:
+      "200":
+        description: "请求成功。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./account.schemas.yaml#/CsrfTokenResponse"
+login:
+  post:
+    operationId: "login"
+    tags: ["account"]
+    summary: "启用账号使用有效凭据登录。凭据错误或账号停用统一返回 401。"
+    security:
+      -
+        csrfHeader: []
+    requestBody:
+      required: true
+      content:
+        "application/json":
+          schema:
+            "$ref": "./account.schemas.yaml#/LoginRequest"
+    responses:
+      "200":
+        description: "请求成功。"
+        headers:
+          Set-Cookie:
+            description: "登录成功后设置 HttpOnly 会话 Cookie。"
+            schema:
+              type: "string"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./account.schemas.yaml#/SessionResponse"
+      "400":
+        description: "非法字段、路径、查询参数、请求体或图片编码。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "401":
+        description: "会话未建立、已失效或凭据无效。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "403":
+        description: "角色、楼栋、工单或附件范围不允许该操作，或 CSRF 校验失败。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "415":
+        description: "不支持的请求内容类型或图片格式。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "501":
+        description: "接口仅提供契约骨架，业务尚未实现。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+getSession:
+  get:
+    operationId: "getSession"
+    tags: ["account"]
+    summary: "查询当前登录账号及业务角色。"
+    security:
+      -
+        sessionCookie: []
+    responses:
+      "200":
+        description: "请求成功。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./account.schemas.yaml#/SessionResponse"
+      "401":
+        description: "会话未建立、已失效或凭据无效。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "403":
+        description: "角色、楼栋、工单或附件范围不允许该操作，或 CSRF 校验失败。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "501":
+        description: "接口仅提供契约骨架，业务尚未实现。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+logout:
+  post:
+    operationId: "logout"
+    tags: ["account"]
+    summary: "退出并失效当前登录会话。"
+    security:
+      -
+        sessionCookie: []
+        csrfHeader: []
+    responses:
+      "204":
+        description: "退出成功，无响应体。"
+      "401":
+        description: "会话未建立、已失效或凭据无效。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "403":
+        description: "角色、楼栋、工单或附件范围不允许该操作，或 CSRF 校验失败。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "501":
+        description: "接口仅提供契约骨架，业务尚未实现。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+findReporters:
+  get:
+    operationId: "findReporters"
+    tags: ["account"]
+    summary: "宿管按非空查询词识别可代录的学生账号。仅返回选人所需标识。"
+    x-required-roles: ["DORM_ADMIN"]
+    security:
+      -
+        sessionCookie: []
+    parameters:
+      -
+        name: "query"
+        in: "query"
+        required: true
+        schema:
+          type: "string"
+          maxLength: 128
+          pattern: "\\S"
+    responses:
+      "200":
+        description: "请求成功。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./account.schemas.yaml#/AccountOptions"
+      "400":
+        description: "非法字段、路径、查询参数、请求体或图片编码。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "401":
+        description: "会话未建立、已失效或凭据无效。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "403":
+        description: "角色、楼栋、工单或附件范围不允许该操作，或 CSRF 校验失败。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "501":
+        description: "接口仅提供契约骨架，业务尚未实现。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+findRepairWorkers:
+  get:
+    operationId: "findRepairWorkers"
+    tags: ["account"]
+    summary: "宿管按可选查询词查找启用的维修人员。"
+    x-required-roles: ["DORM_ADMIN"]
+    security:
+      -
+        sessionCookie: []
+    parameters:
+      -
+        name: "query"
+        in: "query"
+        required: false
+        schema:
+          type: "string"
+          maxLength: 128
+          pattern: "\\S"
+    responses:
+      "200":
+        description: "请求成功。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./account.schemas.yaml#/AccountOptions"
+      "400":
+        description: "非法字段、路径、查询参数、请求体或图片编码。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "401":
+        description: "会话未建立、已失效或凭据无效。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "403":
+        description: "角色、楼栋、工单或附件范围不允许该操作，或 CSRF 校验失败。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "501":
+        description: "接口仅提供契约骨架，业务尚未实现。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
