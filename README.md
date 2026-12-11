@@ -68,8 +68,10 @@ Vite 和 Compose 前端都将业务 API 与健康检查代理给后端。若本�
 | `docs/api/` | OpenAPI 根文件及业务模块契约 |
 | `docs/requirements/`、`models/` | SRS、需求追溯和 UML 源文件 |
 | `docs/design/`、`docs/testing/`、`docs/iterations/` | 设计记录、验收资料和迭代计划 |
-| `docs/research/`、`docs/deployment/`、`docs/ai/` | 调研、部署及 AI 使用记录 |
+| `docs/research/`、`docs/retrospectives/`、`docs/deployment/`、`docs/ai/` | 调研、阶段复盘、部署及 AI 使用记录 |
 | `database/` | 演示数据预留目录 |
+
+阶段复盘见[需求分析与建模：典型问题、AI 使用与反思](docs/retrospectives/requirements-analysis-and-modeling.md)。
 
 ## 接口与协作
 
@@ -77,7 +79,7 @@ Vite 和 Compose 前端都将业务 API 与健康检查代理给后端。若本�
 
 [OpenAPI 契约](docs/api/openapi.yaml)与 `docs/api/modules/` 一起使用。业务接口前缀为 `/api/v1`。会话写请求先从 `GET /api/v1/auth/csrf` 获取令牌，再携带返回的请求头和同一个会话 Cookie。错误体统一包含 `code`、`message`、`fieldErrors`。数据库、通知、附件及权限规则见 [开发规范](AGENTS.md)。
 
-改动接口时先更新 OpenAPI，再同步 Java DTO、Controller 和前端类型。开发分支关联 GitHub Issue，经 PR 评审后合并。若在 PR 中使用了 AI 辅助，说明用途、涉及文件和人工验证情况，并将记录放入 `docs/ai/`。
+改动接口时先更新 OpenAPI，再同步 Java DTO、Controller 和前端类型。需求、缺陷和任务先建 Issue，分配负责人并归入对应 Milestone；从 `main` 创建工作分支，完成后提交关联 Issue 的 PR，经评审后合并。GitHub 分支保护应要求 PR 至少一位成员评审通过，并将 Actions 检查通过设为合并条件。若在 PR 中使用了 AI 辅助，说明用途、涉及文件和人工验证情况，并将记录放入 `docs/ai/`。
 
 ```powershell
 mvn -f backend/pom.xml verify
