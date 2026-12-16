@@ -1,0 +1,235 @@
+/* 工作台样式变量。
+   两端共用样式由成员 1 在 shared 中提供，这里只放工作台自身的密度与布局约定。
+   状态颜色统一取 Element Plus 的语义色，与 STATUS_TONE 对应。 */
+.wb-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wb-gap, 16px);
+  padding: var(--wb-page-padding, 20px 24px);
+  min-height: 100%;
+  box-sizing: border-box;
+  color: var(--el-text-color-primary);
+}
+
+.wb-page__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.wb-page__title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.wb-page__subtitle {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--el-text-color-secondary);
+}
+
+.wb-card {
+  background: var(--el-bg-color);
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.wb-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.wb-toolbar__spacer {
+  flex: 1 1 auto;
+}
+
+.wb-empty {
+  padding: 32px 0;
+  text-align: center;
+  color: var(--el-text-color-secondary);
+}
+
+.wb-hint {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+
+.wb-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wb-field__label {
+  font-size: 13px;
+  color: var(--el-text-color-regular);
+}
+
+.wb-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* 状态徽标 */
+.wb-status {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 11px;
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.wb-status--warning {
+  color: var(--el-color-warning-dark-2);
+  background: var(--el-color-warning-light-9);
+}
+
+.wb-status--primary {
+  color: var(--el-color-primary-dark-2);
+  background: var(--el-color-primary-light-9);
+}
+
+.wb-status--info {
+  color: var(--el-color-info-dark-2);
+  background: var(--el-color-info-light-9);
+}
+
+.wb-status--success {
+  color: var(--el-color-success-dark-2);
+  background: var(--el-color-success-light-9);
+}
+
+.wb-status--danger {
+  color: var(--el-color-danger-dark-2);
+  background: var(--el-color-danger-light-9);
+}
+
+.wb-status--overdue {
+  margin-left: 6px;
+  color: var(--el-color-danger);
+  border: 1px solid var(--el-color-danger-light-5);
+}
+
+.wb-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--el-border-color-lighter);
+}
+
+.wb-tabs__item {
+  padding: 10px 16px;
+  border: none;
+  background: none;
+  font-size: 14px;
+  color: var(--el-text-color-regular);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+}
+
+.wb-tabs__item--active {
+  color: var(--el-color-primary);
+  border-bottom-color: var(--el-color-primary);
+  font-weight: 600;
+}
+
+.wb-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.wb-timeline__item {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.wb-timeline__time {
+  color: var(--el-text-color-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 768px) {
+  .wb-page {
+    padding: 12px;
+  }
+
+  .wb-timeline__item {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}
+
+/* 维修评价展示（T43） */
+.wb-rating {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wb-rating__score {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.wb-rating__comment {
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--el-fill-color-lighter);
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--el-text-color-regular);
+  white-space: pre-wrap;
+}
+
+/* T16：积压与超时计数 */
+.wb-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 12px;
+  padding: 12px 16px;
+}
+
+.wb-stats__item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--el-border-color-light);
+}
+
+.wb-stats__item--danger {
+  border-left-color: var(--el-color-danger);
+}
+
+.wb-stats__label {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+
+.wb-stats__value {
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--el-text-color-primary);
+}
+
+.wb-stats__item--danger .wb-stats__value {
+  color: var(--el-color-danger);
+}
