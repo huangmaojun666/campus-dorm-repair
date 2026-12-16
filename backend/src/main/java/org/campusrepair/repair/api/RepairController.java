@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
 import org.campusrepair.common.api.NotImplementedException;
+import org.campusrepair.repair.DispatchService;
 import org.campusrepair.repair.api.RepairDtos.AdjustVisitRequest;
 import org.campusrepair.repair.api.RepairDtos.CompletionRequest;
 import org.campusrepair.repair.api.RepairDtos.DispatchRequest;
@@ -32,6 +33,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1")
 public class RepairController {
+    private final DispatchService dispatches;
+
+    public RepairController(DispatchService dispatches) {
+        this.dispatches = dispatches;
+    }
 
     @PostMapping("/work-orders/{orderNo}/rounds/{roundNo}/dispatch")
     @PreAuthorize("hasAnyRole('DORM_ADMIN')")
@@ -40,7 +46,7 @@ public class RepairController {
         @PathVariable("roundNo") @Min(1) Integer roundNo,
         @Valid @RequestBody DispatchRequest request
     ) {
-        throw new NotImplementedException();
+        return ResponseEntity.status(201).body(dispatches.dispatch(orderNo, roundNo, request));
     }
 
     @PostMapping("/work-orders/{orderNo}/rounds/{roundNo}/external-transfer")
@@ -50,7 +56,7 @@ public class RepairController {
         @PathVariable("roundNo") @Min(1) Integer roundNo,
         @Valid @RequestBody ExternalTransferRequest request
     ) {
-        throw new NotImplementedException();
+        return ResponseEntity.status(201).body(dispatches.transfer(orderNo, roundNo, request));
     }
 
     @PostMapping("/work-orders/{orderNo}/rounds/{roundNo}/external-schedule")
@@ -60,7 +66,7 @@ public class RepairController {
         @PathVariable("roundNo") @Min(1) Integer roundNo,
         @Valid @RequestBody ExternalScheduleRequest request
     ) {
-        throw new NotImplementedException();
+        return ResponseEntity.status(201).body(dispatches.schedule(orderNo, roundNo, request));
     }
 
     @PatchMapping("/work-orders/{orderNo}/rounds/{roundNo}/appointment")
@@ -70,7 +76,7 @@ public class RepairController {
         @PathVariable("roundNo") @Min(1) Integer roundNo,
         @Valid @RequestBody AdjustVisitRequest request
     ) {
-        throw new NotImplementedException();
+        return ResponseEntity.ok(dispatches.adjust(orderNo, roundNo, request));
     }
 
     @PostMapping("/work-orders/{orderNo}/rounds/{roundNo}/reassignment")
@@ -80,7 +86,7 @@ public class RepairController {
         @PathVariable("roundNo") @Min(1) Integer roundNo,
         @Valid @RequestBody ReassignmentRequest request
     ) {
-        throw new NotImplementedException();
+        return ResponseEntity.status(201).body(dispatches.reassign(orderNo, roundNo, request));
     }
 
     @GetMapping("/my/tasks")
