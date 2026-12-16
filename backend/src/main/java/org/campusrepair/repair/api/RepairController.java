@@ -4,7 +4,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
-import org.campusrepair.common.api.NotImplementedException;
+import org.campusrepair.repair.RepairService;
 import org.campusrepair.repair.DispatchService;
 import org.campusrepair.repair.api.RepairDtos.AdjustVisitRequest;
 import org.campusrepair.repair.api.RepairDtos.CompletionRequest;
@@ -35,8 +35,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class RepairController {
     private final DispatchService dispatches;
 
-    public RepairController(DispatchService dispatches) {
+    private final RepairService repairs;
+
+    public RepairController(DispatchService dispatches, RepairService repairs) {
         this.dispatches = dispatches;
+        this.repairs = repairs;
     }
 
     @PostMapping("/work-orders/{orderNo}/rounds/{roundNo}/dispatch")
@@ -96,7 +99,7 @@ public class RepairController {
         @RequestParam(name = "size", defaultValue = "20") @Min(1) @Max(100) Integer size,
         @RequestParam(name = "pendingOnly", defaultValue = "true") Boolean pendingOnly
     ) {
-        throw new NotImplementedException();
+        return ResponseEntity.ok(repairs.tasks(page, size, pendingOnly));
     }
 
     @PostMapping("/work-orders/{orderNo}/rounds/{roundNo}/claim")
@@ -106,7 +109,7 @@ public class RepairController {
         @PathVariable("roundNo") @Min(1) Integer roundNo,
         @Valid @RequestBody ExpectedVersionRequest request
     ) {
-        throw new NotImplementedException();
+        return ResponseEntity.ok(repairs.claim(orderNo, roundNo, request.expectedVersion()));
     }
 
     @PostMapping("/work-orders/{orderNo}/rounds/{roundNo}/external-start")
@@ -116,7 +119,7 @@ public class RepairController {
         @PathVariable("roundNo") @Min(1) Integer roundNo,
         @Valid @RequestBody StartExternalRequest request
     ) {
-        throw new NotImplementedException();
+        return ResponseEntity.ok(repairs.externalStart(orderNo, roundNo, request));
     }
 
     @PostMapping("/work-orders/{orderNo}/rounds/{roundNo}/progress")
@@ -126,7 +129,7 @@ public class RepairController {
         @PathVariable("roundNo") @Min(1) Integer roundNo,
         @Valid @RequestBody ProgressRequest request
     ) {
-        throw new NotImplementedException();
+        return ResponseEntity.status(201).body(repairs.progress(orderNo, roundNo, request));
     }
 
     @PostMapping("/work-orders/{orderNo}/rounds/{roundNo}/obstructions")
@@ -136,7 +139,7 @@ public class RepairController {
         @PathVariable("roundNo") @Min(1) Integer roundNo,
         @Valid @RequestBody ObstructionRequest request
     ) {
-        throw new NotImplementedException();
+        return ResponseEntity.status(201).body(repairs.obstruct(orderNo, roundNo, request));
     }
 
     @PostMapping("/work-orders/{orderNo}/rounds/{roundNo}/completion")
@@ -146,7 +149,7 @@ public class RepairController {
         @PathVariable("roundNo") @Min(1) Integer roundNo,
         @Valid @RequestBody CompletionRequest request
     ) {
-        throw new NotImplementedException();
+        return ResponseEntity.status(201).body(repairs.complete(orderNo, roundNo, request));
     }
 
     @GetMapping("/work-orders/{orderNo}/rounds/{roundNo}/result")
@@ -154,6 +157,6 @@ public class RepairController {
         @PathVariable("orderNo") @Pattern(regexp = "[A-Za-z0-9-]{1,64}") String orderNo,
         @PathVariable("roundNo") @Min(1) Integer roundNo
     ) {
-        throw new NotImplementedException();
+        return ResponseEntity.ok(repairs.result(orderNo, roundNo));
     }
 }

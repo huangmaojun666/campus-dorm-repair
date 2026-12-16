@@ -168,4 +168,68 @@ class RepairFlowTest {
         assertEquals(4, count("dispatch_record"));
         assertEquals(4, count("handling_record"));
     }
+
+    @Autowired RepairService repair;
+
+    @Test
+    void reassignmentRevokesOldWorkerAndKeepsVisitAndAudit() {
+        dispatch.dispatch(no, 1, new DispatchRequest(0, worker, VISIT));
+        login(worker, "REPAIR_WORKER");
+        assertEquals(no, repair.tasks(1, 20, true).items().getFirst().orderNo());
+        assertEquals(IN_REPAIR, repair.claim(no, 1, 1).status());
+        assertEquals(0L, repair.tasks(1, 20, true).total());
+        assertEquals(1L, repair.tasks(1, 20, false).total());
+        login(admin, "DORM_ADMIN");
+        var changed = dispatch.reassign(no, 1,
+            new ReassignmentRequest(2, DispatchPath.INTERNAL, other, null, null, "换班"));
+        assertEquals(SCHEDULED, changed.status());
+        login(worker, "REPAIR_WORKER");
+        assertEquals(0L, repair.tasks(1, 20, false).total());
+        assertThrows(RepairFailure.class, () -> repair.claim(no, 1, 3));
+        login(other, "REPAIR_WORKER");
+        assertEquals(START.toInstant(), repair.tasks(1, 20, true).items().getFirst().visit().startAt().toInstant());
+        repair.claim(no, 1, 3);
+        login(worker, "REPAIR_WORKER");
+        assertThrows(RepairFailure.class, () -> repair.complete(no, 1, new CompletionRequest(4, "已修好", null)));
+        assertEquals(4, count("handling_record"));
+        assertEquals(2, count("dispatch_record"));
+        assertEquals(1, count("notification_task"));
+    }
+
+    @Test
+    void externalWorkKeepsPrivateNotesSeparateAndDoesNotCreateWorkerTasks() {
+        dispatch.transfer(no, 1, new ExternalTransferRequest(0, "总包", START));
+        dispatch.schedule(no, 1, new ExternalScheduleRequest(1, null, VISIT));
+        login(worker, "REPAIR_WORKER");
+        assertTrue(repair.tasks(1, 10, false).items().isEmpty());
+        assertThrows(RepairFailure.class, () -> repair.claim(no, 1, 2));
+        login(admin, "DORM_ADMIN");
+        assertEquals(SCHEDULED, repair.obstruct(no, 1, new ObstructionRequest(2, "缺配件", "明日送达")).status());
+        repair.externalStart(no, 1, new StartExternalRequest(3, START));
+        repair.progress(no, 1, new ProgressRequest(4, "配件到货", "仅内部可见"));
+        assertEquals(PENDING_ACCEPTANCE, repair.complete(no, 1, new CompletionRequest(5, "已更换", List.of())).status());
+        assertEquals(2, count("notification_task"));
+        assertEquals("已更换", repair.result(no, 1).repairResult());
+        login(student, "STUDENT");
+        assertEquals("已更换", repair.result(no, 1).repairResult());
+        login(account("STUDENT"), "STUDENT");
+        assertThrows(RepairFailure.class, () -> repair.result(no, 1));
+    }
+
+    @Test
+    void invalidCompletionAndMissingPhotoBindingLeaveTaskInRepair() throws Exception {
+        dispatch.dispatch(no, 1, new DispatchRequest(0, worker, VISIT));
+        login(worker, "REPAIR_WORKER");
+        repair.claim(no, 1, 1);
+        String url = "/api/v1/work-orders/" + no + "/rounds/1/completion";
+        mvc.perform(post(url).contentType("application/json").content("""
+            {"expectedVersion":2,"repairResult":" "}
+            """)).andExpect(status().isBadRequest());
+        mvc.perform(post(url).contentType("application/json").content("""
+            {"expectedVersion":2,"repairResult":"修复","photoRefs":["unbound"]}
+            """)).andExpect(status().isNotImplemented());
+        assertEquals(IN_REPAIR, repair.tasks(1, 20, false).items().getFirst().status());
+        assertEquals(1, count("notification_task"));
+        assertEquals(2, count("handling_record"));
+    }
 }
