@@ -10,9 +10,11 @@
 
 需求与流程见 [SRS v1.0](docs/requirements/srs-v1.0.md)、[领域类图](models/class-diagram.mmd)、[站内维修顺序图](models/repair-sequence.mmd)、[工单状态图](models/work-order-state.mmd)及[状态转换说明](models/work-order-state-notes.md)。
 
+设计与选型见[概要设计规约](docs/design/overview-design.md)、[架构决策记录（ADR）](docs/adr/)和 [OpenAPI 契约](docs/api/openapi.yaml)。
+
 ## 当前交付
 
-仓库处于工程骨架阶段。Compose 可以启动前端、后端和数据库，Flyway 在后端启动时应用基础迁移。前端首页显示后端健康状态。业务 Controller 已接入 Session 授权、请求校验和统一错误结构，通过校验的业务操作当前返回 HTTP `501 NOT_IMPLEMENTED`。健康检查与 CSRF 令牌接口可直接调用。
+Compose 可以启动前端、后端和数据库，Flyway 在后端启动时应用基础迁移。前端首页显示后端健康状态，工作人员页面目前使用模拟数据。健康检查与 CSRF 令牌接口可直接调用。后端已接入站内派单、外部转交、外部安排、调整上门时段和改派的业务服务，联调方式见[维修模块指南](docs/iterations/member4-backend.md)。登录、建单等占位接口通过前置检查后仍返回 HTTP `501 NOT_IMPLEMENTED`。
 
 ## 技术栈
 
