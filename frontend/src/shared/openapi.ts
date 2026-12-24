@@ -574,7 +574,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** 报修人查看本人的评价，所管楼栋宿管查看评分和提交时间。 */
+        get: operations["getRating"];
         put?: never;
         /** 本人确认修好后可提交一次评分和可选意见。 */
         post: operations["submitRating"];
@@ -998,6 +999,7 @@ export interface components {
              */
             expectedVersion: number;
             outcome: components["schemas"]["AcceptanceOutcome"];
+            /** @description 返修原因必须是非空白文本，不接受空字符 U+0000。 */
             reason?: string | null;
         } & ({
             /** @constant */
@@ -1017,6 +1019,7 @@ export interface components {
             expectedVersion: number;
             /** Format: int32 */
             score: number;
+            /** @description 可选意见。填写时须为非空白文本，不接受空字符 U+0000。 */
             comment?: string | null;
         };
         RatingResponse: {
@@ -3657,8 +3660,57 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description 接口仅提供契约骨架，业务尚未实现。 */
-            501: {
+        };
+    };
+    getRating: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderNo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 已提交的评价。宿管读取时 comment 为空。 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RatingResponse"];
+                };
+            };
+            /** @description 工单号格式错误。 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description 会话未建立或已失效。 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description 角色不允许查看评价。 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description 评价不存在或当前身份不可见。 */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3739,15 +3791,6 @@ export interface operations {
             };
             /** @description 不支持的请求内容类型或图片格式。 */
             415: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description 接口仅提供契约骨架，业务尚未实现。 */
-            501: {
                 headers: {
                     [name: string]: unknown;
                 };
