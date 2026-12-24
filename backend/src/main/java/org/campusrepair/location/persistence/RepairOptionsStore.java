@@ -1,12 +1,9 @@
 package org.campusrepair.location.persistence;
 
 import java.util.List;
-import java.util.UUID;
 import java.util.stream.Stream;
 import org.campusrepair.account.domain.AccountRole;
-import org.campusrepair.location.api.LocationDtos.LocationResponse;
 import org.campusrepair.location.api.LocationDtos.RepairOptions;
-import org.campusrepair.location.domain.LocationType;
 import org.campusrepair.repair.api.RepairFailure;
 import org.campusrepair.repair.persistence.RepairAccounts;
 import org.springframework.beans.factory.annotation.Value;
@@ -43,9 +40,7 @@ public class RepairOptionsStore {
             select * from repair_location l where enabled and
               (? or exists (select 1 from managed_building m where m.building_id=l.building_id and m.admin_id=?))
             order by building_id,location_type,location_number
-            """, (rs, i) -> new LocationResponse(rs.getObject("id", UUID.class),
-                rs.getObject("building_id", UUID.class), rs.getString("location_number"),
-                LocationType.valueOf(rs.getString("location_type")), true),
+            """, LocationStore.LOCATION,
             actor.role() == AccountRole.STUDENT, actor.id());
         return new RepairOptions(locations, categories, contact);
     }
