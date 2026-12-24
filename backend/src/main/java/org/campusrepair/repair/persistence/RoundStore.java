@@ -12,8 +12,11 @@ import org.campusrepair.workorder.domain.WorkOrderTransitions;
 import org.campusrepair.workorder.domain.WorkOrderTransitions.Action;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 @Repository
+@Transactional(propagation = Propagation.MANDATORY)
 public class RoundStore {
     private final JdbcTemplate db;
 
@@ -82,10 +85,17 @@ public class RoundStore {
     // T07 的状态表是转换依据。状态、处理记录与业务写入共用调用者的事务。
     public WorkOrderChange save(Round r, Action action, DispatchPath path, Audit audit,
                                 OffsetDateTime now, String nextStep) {
+        return save(r, action, path, audit, now, nextStep, null);
+    }
+
+    // LINKED 与主单引用受同一个数据库约束，必须一次更新。
+    public WorkOrderChange save(Round r, Action action, DispatchPath path, Audit audit,
+                                OffsetDateTime now, String nextStep, String mainOrderNo) {
+        if ((action == Action.LINK_DUPLICATE) != (mainOrderNo != null)) throw RepairFailure.state();
         var status = r.next(action, path);
         int updated = db.update("""
-            update work_order set status=?,version=version+1,updated_at=? where order_no=? and version=?
-            """, status.name(), now, r.orderNo(), r.version());
+            update work_order set status=?,main_order_no=?,version=version+1,updated_at=? where order_no=? and version=?
+            """, status.name(), mainOrderNo, now, r.orderNo(), r.version());
         if (updated != 1) {
             throw RepairFailure.conflict("VERSION_CONFLICT", "工单已更新，请刷新后重试");
         }

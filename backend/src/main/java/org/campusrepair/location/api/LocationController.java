@@ -2,6 +2,7 @@ package org.campusrepair.location.api;
 
 import jakarta.validation.Valid;
 import java.util.UUID;
+import org.campusrepair.location.persistence.RepairOptionsStore;
 import org.campusrepair.common.api.NotImplementedException;
 import org.campusrepair.location.api.LocationDtos.BuildingOptions;
 import org.campusrepair.location.api.LocationDtos.CreateLocationRequest;
@@ -22,11 +23,16 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1")
 public class LocationController {
+    private final RepairOptionsStore options;
+
+    public LocationController(RepairOptionsStore options) {
+        this.options = options;
+    }
 
     @GetMapping("/repair-options")
     @PreAuthorize("hasAnyRole('STUDENT', 'DORM_ADMIN')")
     public ResponseEntity<RepairOptions> getRepairOptions() {
-        throw new NotImplementedException();
+        return ResponseEntity.ok(options.options());
     }
 
     @GetMapping("/buildings")

@@ -5,7 +5,8 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
 import java.util.UUID;
-import org.campusrepair.common.api.NotImplementedException;
+import org.campusrepair.workorder.persistence.WorkOrderCommands;
+import org.campusrepair.workorder.persistence.WorkOrderQueries;
 import org.campusrepair.workorder.api.WorkOrderDtos.CreateWorkOrderRequest;
 import org.campusrepair.workorder.api.WorkOrderDtos.ExpectedVersionRequest;
 import org.campusrepair.workorder.api.WorkOrderDtos.LinkDuplicateRequest;
@@ -29,17 +30,25 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1")
 public class WorkOrderController {
+    private final WorkOrderCommands commands;
+    private final WorkOrderQueries queries;
+
+    public WorkOrderController(WorkOrderCommands commands, WorkOrderQueries queries) {
+        this.commands = commands;
+        this.queries = queries;
+    }
 
     @PostMapping("/work-orders")
     @PreAuthorize("hasAnyRole('STUDENT')")
     public ResponseEntity<WorkOrderChange> createWorkOrder(@Valid @RequestBody CreateWorkOrderRequest request) {
-        throw new NotImplementedException();
+        var result = commands.create(request);
+        return ResponseEntity.status(result.created() ? 201 : 200).body(result.change());
     }
 
     @PostMapping("/work-orders/on-behalf")
     @PreAuthorize("hasAnyRole('DORM_ADMIN')")
     public ResponseEntity<WorkOrderChange> recordWorkOrder(@Valid @RequestBody RecordWorkOrderRequest request) {
-        throw new NotImplementedException();
+        return ResponseEntity.status(201).body(commands.record(request));
     }
 
     @GetMapping("/work-orders")
@@ -51,12 +60,12 @@ public class WorkOrderController {
         @RequestParam(name = "status", required = false) WorkOrderStatus status,
         @RequestParam(name = "overdueOnly", defaultValue = "false") Boolean overdueOnly
     ) {
-        throw new NotImplementedException();
+        return ResponseEntity.ok(queries.list(page, size, buildingId, status, overdueOnly));
     }
 
     @GetMapping("/work-orders/{orderNo}")
     public ResponseEntity<WorkOrderDetail> getWorkOrder(@PathVariable("orderNo") @Pattern(regexp = "[A-Za-z0-9-]{1,64}") String orderNo) {
-        throw new NotImplementedException();
+        return ResponseEntity.ok(queries.detail(orderNo));
     }
 
     @PostMapping("/work-orders/{orderNo}/intake")
@@ -65,7 +74,7 @@ public class WorkOrderController {
         @PathVariable("orderNo") @Pattern(regexp = "[A-Za-z0-9-]{1,64}") String orderNo,
         @Valid @RequestBody ExpectedVersionRequest request
     ) {
-        throw new NotImplementedException();
+        return ResponseEntity.ok(commands.intake(orderNo, request.expectedVersion()));
     }
 
     @PostMapping("/work-orders/{orderNo}/request-supplement")
@@ -74,7 +83,7 @@ public class WorkOrderController {
         @PathVariable("orderNo") @Pattern(regexp = "[A-Za-z0-9-]{1,64}") String orderNo,
         @Valid @RequestBody RequestSupplementRequest request
     ) {
-        throw new NotImplementedException();
+        return ResponseEntity.ok(commands.request(orderNo, request));
     }
 
     @PostMapping("/work-orders/{orderNo}/supplements")
@@ -83,7 +92,7 @@ public class WorkOrderController {
         @PathVariable("orderNo") @Pattern(regexp = "[A-Za-z0-9-]{1,64}") String orderNo,
         @Valid @RequestBody SubmitSupplementRequest request
     ) {
-        throw new NotImplementedException();
+        return ResponseEntity.status(201).body(commands.supplement(orderNo, request));
     }
 
     @PostMapping("/work-orders/{orderNo}/duplicate-link")
@@ -92,6 +101,6 @@ public class WorkOrderController {
         @PathVariable("orderNo") @Pattern(regexp = "[A-Za-z0-9-]{1,64}") String orderNo,
         @Valid @RequestBody LinkDuplicateRequest request
     ) {
-        throw new NotImplementedException();
+        return ResponseEntity.status(201).body(commands.link(orderNo, request));
     }
 }
