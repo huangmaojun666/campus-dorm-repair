@@ -15,7 +15,8 @@ AcceptanceRequest:
     reason:
       type: ["string","null"]
       maxLength: 1000
-      pattern: "\\S"
+      description: "返修原因必须是非空白文本，不接受空字符 U+0000。"
+      pattern: "^(?=[\\s\\S]*\\S)[^\\u0000]*$"
   oneOf:
     -
       properties:
@@ -50,7 +51,8 @@ CreateRatingRequest:
     comment:
       type: ["string","null"]
       maxLength: 1000
-      pattern: "\\S"
+      description: "可选意见。填写时须为非空白文本，不接受空字符 U+0000。"
+      pattern: "^(?=[\\s\\S]*\\S)[^\\u0000]*$"
 RatingResponse:
   type: "object"
   additionalProperties: false

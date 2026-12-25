@@ -74,13 +74,52 @@ submitAcceptance:
           "application/json":
             schema:
               "$ref": "./common.schemas.yaml#/ApiError"
-      "501":
-        description: "接口仅提供契约骨架，业务尚未实现。"
+submitRating:
+  get:
+    operationId: "getRating"
+    tags: ["acceptance"]
+    summary: "报修人查看本人的评价，所管楼栋宿管查看评分和提交时间。"
+    x-required-roles: ["STUDENT","DORM_ADMIN"]
+    security:
+      - sessionCookie: []
+    parameters:
+      - name: "orderNo"
+        in: "path"
+        required: true
+        schema:
+          type: "string"
+          pattern: "^[A-Za-z0-9-]{1,64}$"
+    responses:
+      "200":
+        description: "已提交的评价。宿管读取时 comment 为空。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./acceptance.schemas.yaml#/RatingResponse"
+      "400":
+        description: "工单号格式错误。"
         content:
           "application/json":
             schema:
               "$ref": "./common.schemas.yaml#/ApiError"
-submitRating:
+      "401":
+        description: "会话未建立或已失效。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "403":
+        description: "角色不允许查看评价。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
+      "404":
+        description: "评价不存在或当前身份不可见。"
+        content:
+          "application/json":
+            schema:
+              "$ref": "./common.schemas.yaml#/ApiError"
   post:
     operationId: "submitRating"
     tags: ["acceptance"]
@@ -143,12 +182,6 @@ submitRating:
               "$ref": "./common.schemas.yaml#/ApiError"
       "415":
         description: "不支持的请求内容类型或图片格式。"
-        content:
-          "application/json":
-            schema:
-              "$ref": "./common.schemas.yaml#/ApiError"
-      "501":
-        description: "接口仅提供契约骨架，业务尚未实现。"
         content:
           "application/json":
             schema:
