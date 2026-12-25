@@ -2,6 +2,7 @@ package org.campusrepair.location.api;
 
 import jakarta.validation.Valid;
 import java.util.UUID;
+import org.campusrepair.location.persistence.LocationStore;
 import org.campusrepair.location.persistence.RepairOptionsStore;
 import org.campusrepair.common.api.NotImplementedException;
 import org.campusrepair.location.api.LocationDtos.BuildingOptions;
@@ -24,8 +25,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1")
 public class LocationController {
     private final RepairOptionsStore options;
+    private final LocationStore locations;
 
-    public LocationController(RepairOptionsStore options) {
+    public LocationController(RepairOptionsStore options, LocationStore locations) {
+        this.locations = locations;
         this.options = options;
     }
 
@@ -44,7 +47,7 @@ public class LocationController {
     @GetMapping("/buildings/{buildingId}/locations")
     @PreAuthorize("hasAnyRole('DORM_ADMIN')")
     public ResponseEntity<LocationOptions> listLocations(@PathVariable("buildingId") UUID buildingId) {
-        throw new NotImplementedException();
+        return ResponseEntity.ok(locations.list(buildingId));
     }
 
     @PostMapping("/buildings/{buildingId}/locations")
@@ -53,7 +56,7 @@ public class LocationController {
         @PathVariable("buildingId") UUID buildingId,
         @Valid @RequestBody CreateLocationRequest request
     ) {
-        throw new NotImplementedException();
+        return ResponseEntity.status(201).body(locations.create(buildingId, request));
     }
 
     @PatchMapping("/buildings/{buildingId}/locations/{locationId}")
@@ -63,6 +66,6 @@ public class LocationController {
         @PathVariable("locationId") UUID locationId,
         @Valid @RequestBody EditLocationRequest request
     ) {
-        throw new NotImplementedException();
+        return ResponseEntity.ok(locations.edit(buildingId, locationId, request));
     }
 }

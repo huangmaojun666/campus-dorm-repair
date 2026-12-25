@@ -1,7 +1,12 @@
 package org.campusrepair.workorder;
 
+import org.campusrepair.location.api.LocationDtos.CreateLocationRequest;
+import org.campusrepair.location.api.LocationDtos.EditLocationRequest;
+import org.campusrepair.location.domain.LocationType;
+import org.campusrepair.location.persistence.LocationStore;
 import org.campusrepair.location.persistence.RepairOptionsStore;
 import org.campusrepair.repair.DispatchService;
+import org.campusrepair.repair.RepairService;
 import org.campusrepair.workorder.api.WorkOrderDtos.*;
 import org.campusrepair.workorder.domain.WorkOrderSource;
 import org.campusrepair.workorder.persistence.WorkOrderCommands;
@@ -33,6 +38,8 @@ import org.springframework.web.context.WebApplicationContext;
 
 import static org.campusrepair.workorder.domain.WorkOrderStatus.*;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -46,8 +53,10 @@ class WorkOrderFlowTest {
     @Autowired WorkOrderCommands commands;
     @Autowired WorkOrderQueries queries;
     @Autowired RepairOptionsStore options;
+    @Autowired LocationStore locations;
     @Autowired TransactionTemplate tx;
     @Autowired DispatchService dispatch;
+    @Autowired RepairService repair;
     @Autowired WebApplicationContext context;
     MockMvc mvc;
     UUID admin, worker, other, student, building, location;
@@ -144,10 +153,15 @@ class WorkOrderFlowTest {
         assertEquals(location, options.options().locations().getFirst().locationId());
         no = commands.record(req).orderNo();
         assertEquals(admin, queries.detail(no).recordedBy());
-        db.update("update repair_location set enabled=false,location_number='302' where id=?", location);
+        locations.edit(building, location, new EditLocationRequest("302", LocationType.ROOM, false));
+        var disabled = locations.list(building).items().getFirst();
+        assertFalse(disabled.enabled());
+        assertEquals("302", disabled.locationNumber());
+        assertEquals(LocationType.ROOM, disabled.locationType());
         assertTrue(options.options().locations().isEmpty());
         login(student, "STUDENT");
         assertEquals("301", queries.detail(no).location().locationNumber());
+        assertEquals(LocationType.PUBLIC_AREA, queries.detail(no).location().locationType());
         assertThrows(RepairFailure.class, () -> commands.create(report("漏水")));
     }
 
@@ -258,12 +272,17 @@ class WorkOrderFlowTest {
         no = commands.create(report("漏水")).change().orderNo();
         db.update("update work_order set status='PENDING_ACCEPTANCE' where order_no=?", no);
         login(admin, "DORM_ADMIN");
-        db.update("update repair_round set pending_acceptance_since=now()-interval '47 hours' where order_no=?", no);
-        assertEquals(0, queries.list(1, 20, building, PENDING_ACCEPTANCE, true).total());
-        db.update("update repair_round set pending_acceptance_since=now()-interval '48 hours' where order_no=?", no);
-        var page = queries.list(1, 20, building, PENDING_ACCEPTANCE, true);
-        assertEquals(1, page.total());
-        assertTrue(page.items().getFirst().acceptanceOverdue());
+        // 在同一个 PostgreSQL 事务中固定 now()，避免执行时间跨过边界。
+        tx.executeWithoutResult(t -> {
+            db.update("update repair_round set pending_acceptance_since=now()-interval '47:59:59' where order_no=?", no);
+            assertEquals(0, queries.list(1, 20, building, PENDING_ACCEPTANCE, true).total());
+            assertFalse(queries.detail(no).acceptanceOverdue());
+            db.update("update repair_round set pending_acceptance_since=now()-interval '48 hours' where order_no=?", no);
+            var page = queries.list(1, 20, building, PENDING_ACCEPTANCE, true);
+            assertEquals(1, page.total());
+            assertTrue(page.items().getFirst().acceptanceOverdue());
+            assertTrue(queries.detail(no).acceptanceOverdue());
+        });
         login(student, "STUDENT");
         assertTrue(queries.detail(no).canAccept());
         assertEquals(PENDING_ACCEPTANCE, queries.detail(no).status());
@@ -282,6 +301,137 @@ class WorkOrderFlowTest {
         assertNotEquals(no, change.orderNo());
         assertEquals(PENDING_INTAKE, change.status());
         assertEquals(no, queries.detail(change.orderNo()).originalOrderNo());
+        assertEquals(1, change.roundNo());
+        assertEquals(0, change.version());
+        assertEquals(change.orderNo(), commands.create(recurrence).change().orderNo());
+        assertEquals(2, queries.list(1, 10, null, null, false).total());
+        assertEquals(1, count("handling_record"));
+        assertThrows(RepairFailure.class, () -> commands.create(new CreateWorkOrderRequest(
+            "again", location, "其他", "再次漏水", null, null)));
         assertEquals(CLOSED, queries.detail(no).status());
+    }
+
+    @Test
+    void locationHttpChecksRoleBuildingAndUniqueness() throws Exception {
+        String path = "/api/v1/buildings/" + building + "/locations";
+        String room = """
+            {"locationNumber":" 301 ","locationType":"ROOM"}
+            """;
+        var secured = MockMvcBuilders.webAppContextSetup(context)
+            .addFilters(context.getBean("springSecurityFilterChain", jakarta.servlet.Filter.class)).build();
+        var studentContext = SecurityContextHolder.getContext();
+        secured.perform(get(path)).andExpect(status().isUnauthorized());
+        secured.perform(get(path).sessionAttr("SPRING_SECURITY_CONTEXT", studentContext))
+            .andExpect(status().isForbidden());
+        login(admin, "DORM_ADMIN");
+        var adminContext = SecurityContextHolder.getContext();
+        secured.perform(get(path).sessionAttr("SPRING_SECURITY_CONTEXT", adminContext))
+            .andExpect(status().isOk());
+        secured.perform(post(path).sessionAttr("SPRING_SECURITY_CONTEXT", adminContext)
+            .contentType("application/json").content(room)).andExpect(status().isForbidden());
+        login(account("DORM_ADMIN"), "DORM_ADMIN");
+        mvc.perform(get(path)).andExpect(status().isNotFound());
+        mvc.perform(post(path).contentType("application/json").content(room)).andExpect(status().isNotFound());
+        login(admin, "DORM_ADMIN");
+        mvc.perform(post(path).contentType("application/json").content(room)).andExpect(status().isCreated());
+        mvc.perform(post(path).contentType("application/json").content(room)).andExpect(status().isConflict());
+        mvc.perform(patch(path + "/" + location).contentType("application/json")
+            .content("{\"locationType\":\"ROOM\"}")).andExpect(status().isConflict());
+        mvc.perform(patch(path + "/" + location).contentType("application/json")
+            .content("{\"enabled\":true}")).andExpect(status().isBadRequest());
+        mvc.perform(patch(path + "/" + location).contentType("application/json")
+            .content("{\"enabled\":false}")).andExpect(status().isOk());
+        mvc.perform(get(path)).andExpect(status().isOk());
+        assertEquals(2, locations.list(building).items().size());
+        var active = options.options().locations();
+        assertEquals(1, active.size());
+        assertEquals("301", active.getFirst().locationNumber());
+        assertEquals(LocationType.ROOM, active.getFirst().locationType());
+    }
+
+    @Test
+    void editCannotMoveOrReenableLocation() {
+        login(admin, "DORM_ADMIN");
+        UUID second = UUID.randomUUID();
+        db.update("insert into building values (?,'B')", second);
+        db.update("insert into managed_building values (?,?)", admin, second);
+        var area = locations.create(second, new CreateLocationRequest("301", LocationType.PUBLIC_AREA));
+        var rename = new EditLocationRequest("水房", null, null);
+        assertThrows(RepairFailure.class, () -> locations.edit(building, area.locationId(), rename));
+        assertEquals("水房", locations.edit(second, area.locationId(), rename).locationNumber());
+        locations.edit(second, area.locationId(), new EditLocationRequest(null, null, false));
+        assertFalse(locations.edit(second, area.locationId(), rename).enabled());
+        login(account("DORM_ADMIN"), "DORM_ADMIN");
+        assertThrows(RepairFailure.class, () -> locations.edit(building, location, rename));
+        login(admin, "DORM_ADMIN");
+        assertEquals("301", locations.list(building).items().getFirst().locationNumber());
+    }
+
+    @Test
+    void overduePageExcludesOtherBuildingsAndPreviousRounds() {
+        no = commands.create(report("漏水")).change().orderNo();
+        login(other, "STUDENT");
+        String two = commands.create(report("断电")).change().orderNo();
+        login(admin, "DORM_ADMIN");
+        db.update("update work_order set status='PENDING_ACCEPTANCE' where order_no in (?,?)", no, two);
+        db.update("update repair_round set pending_acceptance_since=now()-interval '49 hours' where order_no in (?,?)",
+            no, two);
+        var first = queries.list(1, 1, building, null, true);
+        var second = queries.list(2, 1, building, null, true);
+        assertEquals(2, first.total());
+        assertEquals(2, second.total());
+        assertNotEquals(first.items().getFirst().orderNo(), second.items().getFirst().orderNo());
+        assertEquals(0, queries.list(1, 10, building, CLOSED, true).total());
+        db.update("insert into repair_round(id,order_no,round_no) values (gen_random_uuid(),?,2)", two);
+        assertEquals(1, queries.list(1, 10, building, null, true).total());
+        login(account("DORM_ADMIN"), "DORM_ADMIN");
+        assertEquals(0, queries.list(1, 10, null, null, true).total());
+        assertThrows(RepairFailure.class, () -> queries.list(1, 10, building, null, true));
+    }
+
+    // #57 合入后自动运行，验收接口仍为占位实现时明确标记跳过。
+    static boolean acceptanceAvailable() {
+        return org.springframework.util.ClassUtils.isPresent(
+            "org.campusrepair.acceptance.AcceptanceService", WorkOrderFlowTest.class.getClassLoader());
+    }
+
+    @Test
+    @org.junit.jupiter.api.condition.EnabledIf("acceptanceAvailable")
+    void overdueReworkThenClosureAndRecurrencePreserveBothRounds() throws Exception {
+        no = commands.create(report("漏水")).change().orderNo();
+        login(admin, "DORM_ADMIN");
+        int version = commands.intake(no, 0).version();
+        for (int n = 1; n <= 2; n++) {
+            login(admin, "DORM_ADMIN");
+            version = dispatch.dispatch(no, n, new DispatchRequest(version, worker, VISIT)).version();
+            login(worker, "REPAIR_WORKER");
+            version = repair.claim(no, n, version).version();
+            version = repair.complete(no, n, new CompletionRequest(version, "维修" + n, null)).version();
+            db.update("""
+                update repair_round set pending_acceptance_since=now()-interval '49 hours'
+                where order_no=? and round_no=?
+                """, no, n);
+            login(student, "STUDENT");
+            assertTrue(queries.detail(no).acceptanceOverdue());
+            assertTrue(queries.detail(no).canAccept());
+            String decision = n == 1
+                ? "{\"expectedVersion\":%d,\"outcome\":\"NOT_FIXED\",\"reason\":\"仍漏水\"}"
+                : "{\"expectedVersion\":%d,\"outcome\":\"FIXED\"}";
+            mvc.perform(post("/api/v1/work-orders/{no}/rounds/{round}/acceptance", no, n)
+                .contentType("application/json").content(decision.formatted(version)))
+                .andExpect(status().isCreated());
+            var detail = queries.detail(no);
+            version = detail.version();
+            assertFalse(detail.acceptanceOverdue());
+            assertEquals(n == 1 ? PENDING_REWORK : CLOSED, detail.status());
+        }
+        var before = queries.detail(no);
+        var req = new CreateWorkOrderRequest("again", location, "水电", "再次漏水", null, no);
+        var next = commands.create(req).change();
+        assertEquals(PENDING_INTAKE, next.status());
+        assertEquals(no, queries.detail(next.orderNo()).originalOrderNo());
+        assertEquals(next.orderNo(), commands.create(req).change().orderNo());
+        assertEquals(before, queries.detail(no));
+        assertEquals(2, before.timeline().stream().filter(e -> e.result() != null).count());
     }
 }
