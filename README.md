@@ -12,6 +12,8 @@
 
 设计与选型见[概要设计规约](docs/design/overview-design.md)、[架构决策记录（ADR）](docs/adr/)和 [OpenAPI 契约](docs/api/openapi.yaml)。
 
+本轮送审材料包括[详细设计规约及评审签字页](docs/design/detailed-design.md)、[部署图](docs/deployment/README.md)、[迭代计划](docs/iterations/milestones.md)和[系统测试计划](docs/testing/test-plan.md)。
+
 ## 当前交付
 
 Compose 可以启动前端、后端和数据库，Flyway 在后端启动时应用基础迁移。前端首页显示后端健康状态，工作人员页面目前使用模拟数据。健康检查与 CSRF 令牌接口可直接调用。后端已接入站内派单、外部转交、外部安排、调整上门时段和改派的业务服务，联调方式见[维修模块指南](docs/iterations/member4-backend.md)。登录、建单等占位接口通过前置检查后仍返回 HTTP `501 NOT_IMPLEMENTED`。
