@@ -26,6 +26,7 @@ const form = reactive({
 })
 const errors = reactive({ locationNumber: '' })
 const submitting = ref(false)
+let locationRequestSeq = 0
 
 const filtered = computed(() =>
   typeFilter.value === 'ALL'
@@ -53,13 +54,18 @@ async function loadLocations() {
     locations.value = []
     return
   }
+  const requestSeq = ++locationRequestSeq
+  const requestedBuildingId = buildingId.value
+  locations.value = []
   loading.value = true
   try {
-    locations.value = await staffApi.listLocations(buildingId.value)
+    const items = await staffApi.listLocations(requestedBuildingId)
+    if (requestSeq !== locationRequestSeq || buildingId.value !== requestedBuildingId) return
+    locations.value = items
   } catch (error) {
-    ElMessage.error(toErrorMessage(error, '地点加载失败'))
+    if (requestSeq === locationRequestSeq) ElMessage.error(toErrorMessage(error, '地点加载失败'))
   } finally {
-    loading.value = false
+    if (requestSeq === locationRequestSeq) loading.value = false
   }
 }
 
@@ -137,6 +143,9 @@ async function toggleEnabled(row: LocationResponse) {
 }
 
 function handleBuildingChange() {
+  // 切换楼栋时关闭旧楼栋的编辑状态，避免把旧地点保存到新楼栋下
+  dialogVisible.value = false
+  editing.value = null
   void loadLocations()
 }
 

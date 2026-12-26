@@ -1,5 +1,5 @@
-﻿<script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { staffApi } from './workbench/staffApi'
@@ -7,14 +7,18 @@ import { isConflict, toErrorMessage } from './workbench/api'
 import {
   canAccept,
   canAdjustVisit,
+  canComplete,
   canDispatch,
   canLinkDuplicate,
   canReassign,
+  canRecordObstruction,
+  canRecordProgress,
   canRecordExternalStart,
   canRequestSupplement,
   canScheduleExternal,
   formatDateTime,
   formatLocation,
+  revokePhotoItems,
   STATUS_LABELS,
   type AccountOption,
   type BuildingOption,
@@ -23,9 +27,13 @@ import {
   type WorkOrderListItem,
   type WorkOrderStatus,
   type DispatchPath,
+  type PhotoUploadItem,
   type ReassignmentRequest,
+  type RepairResultResponse,
 } from './workbench/types'
 import StatusBadge from './components/StatusBadge.vue'
+import AttachmentGallery from './components/AttachmentGallery.vue'
+import PhotoUploader from './components/PhotoUploader.vue'
 
 const loading = ref(false)
 const orders = ref<WorkOrderListItem[]>([])
@@ -34,6 +42,8 @@ const buildings = ref<BuildingOption[]>([])
 const options = ref<RepairOptions | null>(null)
 const selected = ref<WorkOrderDetail | null>(null)
 const detailLoading = ref(false)
+const roundResults = ref<RepairResultResponse[]>([])
+let detailRequestSeq = 0
 const workers = ref<AccountOption[]>([])
 const reporters = ref<AccountOption[]>([])
 const activeTab = ref<'admin' | 'worker'>('admin')
@@ -69,6 +79,8 @@ const recordForm = reactive({
 })
 const recordErrors = reactive({ reporterId: '', locationId: '', description: '' })
 const recordSubmitting = ref(false)
+/** 受理、转交、外部开工等轻量操作共用的提交锁，避免重复点击。 */
+const actionBusy = ref(false)
 
 /** 派单表单。 */
 const dispatchForm = reactive({
@@ -106,6 +118,23 @@ const adjustDialogVisible = ref(false)
 const adjustForm = reactive({ startAt: '', endAt: '', attendanceRequirement: '', reason: '' })
 const adjustErrors = reactive({ startAt: '', endAt: '', attendanceRequirement: '', reason: '' })
 const adjustSubmitting = ref(false)
+
+/** 外部维修由宿管代录进展、受阻和完工结果。 */
+const externalProgressDialogVisible = ref(false)
+const externalProgressForm = reactive({ publicProgress: '', internalNotes: '' })
+const externalProgressError = ref('')
+const externalProgressSubmitting = ref(false)
+
+const externalObstructionDialogVisible = ref(false)
+const externalObstructionForm = reactive({ reason: '', nextStep: '' })
+const externalObstructionError = ref('')
+const externalObstructionSubmitting = ref(false)
+
+const externalCompletionDialogVisible = ref(false)
+const externalCompletionForm = reactive({ repairResult: '' })
+const externalCompletionPhotos = ref<PhotoUploadItem[]>([])
+const externalCompletionError = ref('')
+const externalCompletionSubmitting = ref(false)
 
 const currentStatus = computed(() => selected.value?.status ?? null)
 
@@ -185,9 +214,13 @@ async function loadBaseData() {
 }
 
 async function openOrder(orderNo: string) {
+  const requestSeq = ++detailRequestSeq
   detailLoading.value = true
   try {
-    selected.value = await staffApi.getWorkOrder(orderNo)
+    const detail = await staffApi.getWorkOrder(orderNo)
+    if (requestSeq !== detailRequestSeq) return
+    selected.value = detail
+    roundResults.value = []
     transferForm.externalRecipient = ''
     transferForm.transferredAt = ''
     transferError.value = ''
@@ -195,10 +228,35 @@ async function openOrder(orderNo: string) {
     dispatchForm.startAt = ''
     dispatchForm.endAt = ''
     dispatchForm.attendanceRequirement = ''
+    await loadRepairResults(detail)
   } catch (error) {
-    ElMessage.error(toErrorMessage(error, '工单详情加载失败'))
+    if (requestSeq === detailRequestSeq) ElMessage.error(toErrorMessage(error, '工单详情加载失败'))
   } finally {
-    detailLoading.value = false
+    if (requestSeq === detailRequestSeq) detailLoading.value = false
+  }
+}
+
+/** 读取已提交完工结果的轮次及其照片；具体照片通过授权接口加载。 */
+async function loadRepairResults(detail: WorkOrderDetail) {
+  const rounds = Array.from(
+    new Set(
+      detail.timeline
+        .filter((entry) => entry.nextStatus === 'PENDING_ACCEPTANCE')
+        .map((entry) => entry.roundNo),
+    ),
+  ).sort((a, b) => a - b)
+  const results = await Promise.all(
+    rounds.map(async (roundNo) => {
+      try {
+        return await staffApi.getRepairResult(detail.orderNo, roundNo)
+      } catch {
+        // 该轮尚无结果，或接口尚未接入；不阻断工单详情展示
+        return null
+      }
+    }),
+  )
+  if (selected.value?.orderNo === detail.orderNo) {
+    roundResults.value = results.filter((result): result is RepairResultResponse => result !== null)
   }
 }
 
@@ -218,6 +276,7 @@ function validateRecord(): boolean {
 
 async function submitRecord() {
   if (!validateRecord()) return
+  if (recordSubmitting.value) return
   recordSubmitting.value = true
   try {
     const change = await staffApi.recordWorkOrder({
@@ -241,6 +300,8 @@ async function submitRecord() {
 
 async function acceptOrder() {
   if (!selected.value?.version && selected.value?.version !== 0) return
+  if (actionBusy.value) return
+  actionBusy.value = true
   try {
     const change = await staffApi.acceptIntake(selected.value.orderNo, selected.value.version ?? 0)
     refreshAfterChange(change)
@@ -251,6 +312,8 @@ async function acceptOrder() {
       return
     }
     ElMessage.error(toErrorMessage(error, '受理失败'))
+  } finally {
+    actionBusy.value = false
   }
 }
 
@@ -266,6 +329,8 @@ async function submitSupplement() {
     supplementError.value = '请填写需要补充的信息'
     return
   }
+  if (actionBusy.value) return
+  actionBusy.value = true
   try {
     const change = await staffApi.requestSupplement(selected.value.orderNo, {
       expectedVersion: selected.value.version ?? 0,
@@ -275,6 +340,8 @@ async function submitSupplement() {
     refreshAfterChange(change)
   } catch (error) {
     supplementError.value = toErrorMessage(error, '退回失败')
+  } finally {
+    actionBusy.value = false
   }
 }
 
@@ -291,6 +358,8 @@ async function submitDuplicate() {
     duplicateError.value = '请填写主工单号'
     return
   }
+  if (actionBusy.value) return
+  actionBusy.value = true
   try {
     const change = await staffApi.linkDuplicate(selected.value.orderNo, {
       expectedVersion: selected.value.version ?? 0,
@@ -300,6 +369,8 @@ async function submitDuplicate() {
     refreshAfterChange(change)
   } catch (error) {
     duplicateError.value = toErrorMessage(error, '关联失败')
+  } finally {
+    actionBusy.value = false
   }
 }
 
@@ -316,6 +387,7 @@ function validateDispatch(): boolean {
 
 async function submitDispatch() {
   if (!selected.value || !validateDispatch()) return
+  if (dispatchSubmitting.value) return
   dispatchSubmitting.value = true
   try {
     const change = await staffApi.dispatchOrder(selected.value.orderNo, selected.value.roundNo, {
@@ -350,6 +422,8 @@ async function submitTransfer() {
     transferError.value = '请选择实际转交时间'
     return
   }
+  if (actionBusy.value) return
+  actionBusy.value = true
   try {
     const change = await staffApi.transferExternally(selected.value.orderNo, selected.value.roundNo, {
       expectedVersion: selected.value.version ?? 0,
@@ -359,6 +433,8 @@ async function submitTransfer() {
     refreshAfterChange(change)
   } catch (error) {
     transferError.value = toErrorMessage(error, '转交登记失败')
+  } finally {
+    actionBusy.value = false
   }
 }
 
@@ -366,6 +442,8 @@ async function scheduleExternal() {
   if (!selected.value) return
   const visit = await promptVisit()
   if (!visit) return
+  if (actionBusy.value) return
+  actionBusy.value = true
   try {
     const change = await staffApi.scheduleExternalVisit(selected.value.orderNo, selected.value.roundNo, {
       expectedVersion: selected.value.version ?? 0,
@@ -375,6 +453,8 @@ async function scheduleExternal() {
     refreshAfterChange(change)
   } catch (error) {
     ElMessage.error(toErrorMessage(error, '保存时段失败'))
+  } finally {
+    actionBusy.value = false
   }
 }
 
@@ -398,11 +478,147 @@ async function promptVisit() {
 
 async function externalStart() {
   if (!selected.value) return
+  if (actionBusy.value) return
+  actionBusy.value = true
   try {
     const change = await staffApi.recordExternalStart(selected.value.orderNo, selected.value.roundNo, selected.value.version ?? 0)
     refreshAfterChange(change)
   } catch (error) {
     ElMessage.error(toErrorMessage(error, '代录开工失败'))
+  } finally {
+    actionBusy.value = false
+  }
+}
+
+// ---------- 外部维修代录：进展、受阻、完工 ----------
+
+function openExternalProgress() {
+  externalProgressForm.publicProgress = ''
+  externalProgressForm.internalNotes = ''
+  externalProgressError.value = ''
+  externalProgressDialogVisible.value = true
+}
+
+async function submitExternalProgress() {
+  if (!selected.value) return
+  if (!externalProgressForm.publicProgress.trim() && !externalProgressForm.internalNotes.trim()) {
+    externalProgressError.value = '请至少填写公开进展或内部协调记录'
+    return
+  }
+  if (externalProgressSubmitting.value) return
+  const order = selected.value
+  externalProgressSubmitting.value = true
+  try {
+    const change = await staffApi.recordProgress(order.orderNo, order.roundNo, {
+      expectedVersion: order.version ?? 0,
+      publicProgress: externalProgressForm.publicProgress.trim() || null,
+      internalNotes: externalProgressForm.internalNotes.trim() || null,
+    } as never)
+    externalProgressDialogVisible.value = false
+    refreshAfterChange(change)
+  } catch (error) {
+    if (isConflict(error)) {
+      externalProgressDialogVisible.value = false
+      ElMessage.warning('工单状态已变化，已刷新最新状态')
+      await openOrder(order.orderNo)
+      return
+    }
+    externalProgressError.value = toErrorMessage(error, '保存进展失败')
+  } finally {
+    externalProgressSubmitting.value = false
+  }
+}
+
+function openExternalObstruction() {
+  externalObstructionForm.reason = ''
+  externalObstructionForm.nextStep = ''
+  externalObstructionError.value = ''
+  externalObstructionDialogVisible.value = true
+}
+
+async function submitExternalObstruction() {
+  if (!selected.value) return
+  if (!externalObstructionForm.reason.trim() || !externalObstructionForm.nextStep.trim()) {
+    externalObstructionError.value = '受阻原因与下一步都必须填写'
+    return
+  }
+  if (externalObstructionSubmitting.value) return
+  const order = selected.value
+  externalObstructionSubmitting.value = true
+  try {
+    const change = await staffApi.recordObstruction(order.orderNo, order.roundNo, {
+      expectedVersion: order.version ?? 0,
+      reason: externalObstructionForm.reason.trim(),
+      nextStep: externalObstructionForm.nextStep.trim(),
+    })
+    externalObstructionDialogVisible.value = false
+    refreshAfterChange(change)
+  } catch (error) {
+    if (isConflict(error)) {
+      externalObstructionDialogVisible.value = false
+      ElMessage.warning('工单状态已变化，已刷新最新状态')
+      await openOrder(order.orderNo)
+      return
+    }
+    externalObstructionError.value = toErrorMessage(error, '登记受阻失败')
+  } finally {
+    externalObstructionSubmitting.value = false
+  }
+}
+
+function resetExternalCompletionPhotos() {
+  revokePhotoItems(externalCompletionPhotos.value)
+  externalCompletionPhotos.value = []
+}
+
+function openExternalCompletion() {
+  externalCompletionForm.repairResult = ''
+  resetExternalCompletionPhotos()
+  externalCompletionError.value = ''
+  externalCompletionDialogVisible.value = true
+}
+
+async function submitExternalCompletion() {
+  if (!selected.value) return
+  const error = externalCompletionError
+  error.value = ''
+  if (!externalCompletionForm.repairResult.trim()) {
+    error.value = '请填写维修结果'
+    return
+  }
+  if (externalCompletionPhotos.value.some((item) => item.status === 'uploading')) {
+    error.value = '照片正在上传，请稍候'
+    return
+  }
+  if (externalCompletionPhotos.value.some((item) => item.status === 'failed')) {
+    error.value = '有照片上传失败，请重试或移除后再提交'
+    return
+  }
+  if (externalCompletionSubmitting.value) return
+  const photoRefs = externalCompletionPhotos.value
+    .map((item) => item.uploadRef)
+    .filter((ref): ref is string => Boolean(ref))
+  const order = selected.value
+  externalCompletionSubmitting.value = true
+  try {
+    const change = await staffApi.completeRepair(order.orderNo, order.roundNo, {
+      expectedVersion: order.version ?? 0,
+      repairResult: externalCompletionForm.repairResult.trim(),
+      photoRefs: photoRefs.length ? photoRefs : null,
+    })
+    externalCompletionDialogVisible.value = false
+    resetExternalCompletionPhotos()
+    refreshAfterChange(change)
+  } catch (err) {
+    if (isConflict(err)) {
+      externalCompletionDialogVisible.value = false
+      ElMessage.warning('工单状态已变化，已刷新最新状态')
+      await openOrder(order.orderNo)
+      return
+    }
+    error.value = toErrorMessage(err, '提交完工失败')
+  } finally {
+    externalCompletionSubmitting.value = false
   }
 }
 
@@ -435,6 +651,7 @@ async function submitReassign() {
   const order = selected.value
   const path: DispatchPath = order.dispatchPath ?? 'INTERNAL'
   if (!validateReassign(path)) return
+  if (reassignSubmitting.value) return
   reassignSubmitting.value = true
   try {
     // 契约按路径区分必填字段：站内须给新维修人员，外部须给人员安排
@@ -513,6 +730,7 @@ async function submitAdjust() {
   if (!selected.value) return
   const order = selected.value
   if (!validateAdjust()) return
+  if (adjustSubmitting.value) return
   adjustSubmitting.value = true
   try {
     const change = await staffApi.adjustVisit(order.orderNo, order.roundNo, {
@@ -550,6 +768,10 @@ function switchTab(tab: 'admin' | 'worker') {
   activeTab.value = tab
   selected.value = null
 }
+
+onBeforeUnmount(() => {
+  resetExternalCompletionPhotos()
+})
 
 onMounted(async () => {
   await loadBaseData()
@@ -694,13 +916,30 @@ onMounted(async () => {
               <el-rate :model-value="selected.rating.score" disabled show-score score-template="{value} 星" />
               <span class="wb-hint">{{ formatDateTime(selected.rating.submittedAt) }}</span>
             </div>
-            <p v-if="selected.rating.comment" class="wb-rating__comment">{{ selected.rating.comment }}</p>
+          </div>
+        </template>
+        <template v-else-if="selected.status === 'CLOSED'">
+          <el-divider content-position="left">维修评价</el-divider>
+          <p class="wb-hint">暂未评价</p>
+        </template>
+
+        <!-- T45：按轮次展示维修结果和授权可见的完工照片 -->
+        <template v-if="roundResults.length">
+          <el-divider content-position="left">维修结果与照片</el-divider>
+          <div class="wb-result-list">
+            <div v-for="result in roundResults" :key="result.roundNo" class="wb-result">
+              <p class="wb-result__meta">
+                第 {{ result.roundNo }} 轮 · 完工于 {{ formatDateTime(result.completedAt) }}
+              </p>
+              <p class="wb-result__text">{{ result.repairResult }}</p>
+              <AttachmentGallery :attachments="result.photos" empty-text="无完工照片" />
+            </div>
           </div>
         </template>
 
         <!-- 受理与退回 -->
         <div v-if="currentStatus && (canAccept(currentStatus) || canRequestSupplement(currentStatus))" class="wb-actions" style="margin-top: 16px">
-          <el-button type="primary" @click="acceptOrder">受理</el-button>
+          <el-button type="primary" :loading="actionBusy" @click="acceptOrder">受理</el-button>
           <el-button @click="openSupplement">退回补充</el-button>
           <el-button v-if="canLinkDuplicate(currentStatus)" @click="openDuplicate">关联重复报修</el-button>
         </div>
@@ -737,7 +976,7 @@ onMounted(async () => {
               <el-date-picker v-model="transferForm.transferredAt" type="datetime" value-format="YYYY-MM-DDTHH:mm:ss" placeholder="选择转交时间" />
             </el-form-item>
             <el-form-item>
-              <el-button @click="submitTransfer">登记向总包转交</el-button>
+              <el-button :loading="actionBusy" @click="submitTransfer">登记向总包转交</el-button>
             </el-form-item>
           </el-form>
         </template>
@@ -745,11 +984,25 @@ onMounted(async () => {
         <!-- 已转交：登记外部时段或代录开工 -->
         <div v-if="currentStatus === 'TRANSFERRED'" class="wb-actions" style="margin-top: 16px">
           <span class="wb-hint">总包尚未给出时段时，学生端显示「待安排」。</span>
-          <el-button v-if="canScheduleExternal(currentStatus)" type="primary" @click="scheduleExternal">登记总包反馈时段</el-button>
+          <el-button v-if="canScheduleExternal(currentStatus)" type="primary" :loading="actionBusy" @click="scheduleExternal">登记总包反馈时段</el-button>
         </div>
 
         <div v-if="currentStatus && canRecordExternalStart(currentStatus) && selected.externalRepair" class="wb-actions" style="margin-top: 16px">
-          <el-button @click="externalStart">代录外部开工</el-button>
+          <el-button :loading="actionBusy" @click="externalStart">代录外部开工</el-button>
+        </div>
+
+        <!-- T25/T45：宿管按总包反馈代录外部维修的进展、受阻和完工结果 -->
+        <div
+          v-if="currentStatus && selected.externalRepair && (canRecordProgress(currentStatus) || canRecordObstruction(currentStatus) || canComplete(currentStatus))"
+          class="wb-actions"
+          style="margin-top: 16px"
+        >
+          <el-button v-if="canRecordProgress(currentStatus)" @click="openExternalProgress">代录维修进展</el-button>
+          <el-button v-if="canRecordObstruction(currentStatus)" @click="openExternalObstruction">登记受阻</el-button>
+          <el-button v-if="canComplete(currentStatus)" type="primary" @click="openExternalCompletion">
+            代录完工结果
+          </el-button>
+          <span class="wb-hint">外部维修的进展、受阻和完工由宿管按总包反馈代录。</span>
         </div>
 
         <!-- 已安排 / 维修中：改派与调整上门时段 -->
@@ -833,7 +1086,7 @@ onMounted(async () => {
       <p v-if="supplementError" class="wb-hint" style="color: var(--el-color-danger)">{{ supplementError }}</p>
       <template #footer>
         <el-button @click="supplementDialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="submitSupplement">确认退回</el-button>
+        <el-button type="primary" :loading="actionBusy" @click="submitSupplement">确认退回</el-button>
       </template>
     </el-dialog>
 
@@ -842,7 +1095,7 @@ onMounted(async () => {
       <p v-if="duplicateError" class="wb-hint" style="color: var(--el-color-danger)">{{ duplicateError }}</p>
       <template #footer>
         <el-button @click="duplicateDialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="submitDuplicate">确认关联</el-button>
+        <el-button type="primary" :loading="actionBusy" @click="submitDuplicate">确认关联</el-button>
       </template>
     </el-dialog>
 
@@ -934,6 +1187,105 @@ onMounted(async () => {
       <template #footer>
         <el-button @click="adjustDialogVisible = false">取消</el-button>
         <el-button type="primary" :loading="adjustSubmitting" @click="submitAdjust">保存时段</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 外部维修代录进展 -->
+    <el-dialog v-model="externalProgressDialogVisible" title="代录外部维修进展" width="520px">
+      <p class="wb-hint" style="margin-top: 0">公开进展学生可见；内部协调记录仅授权宿管可见。</p>
+      <el-form label-width="110px" @submit.prevent>
+        <el-form-item label="公开进展">
+          <el-input
+            v-model="externalProgressForm.publicProgress"
+            type="textarea"
+            :rows="2"
+            maxlength="4000"
+            placeholder="例如：总包反馈已到场排查"
+          />
+        </el-form-item>
+        <el-form-item label="内部协调记录">
+          <el-input
+            v-model="externalProgressForm.internalNotes"
+            type="textarea"
+            :rows="2"
+            maxlength="4000"
+            placeholder="仅宿管可见，选填"
+          />
+        </el-form-item>
+      </el-form>
+      <p v-if="externalProgressError" class="wb-hint" style="color: var(--el-color-danger)">
+        {{ externalProgressError }}
+      </p>
+      <template #footer>
+        <el-button @click="externalProgressDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="externalProgressSubmitting" @click="submitExternalProgress">保存进展</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 外部维修登记受阻 -->
+    <el-dialog v-model="externalObstructionDialogVisible" title="登记外部维修受阻" width="520px">
+      <p class="wb-hint" style="margin-top: 0">受阻时工单状态保持不变，须填写原因和下一步。</p>
+      <el-form label-width="110px" @submit.prevent>
+        <el-form-item label="受阻原因">
+          <el-input
+            v-model="externalObstructionForm.reason"
+            maxlength="1000"
+            placeholder="例如：入室受阻、缺配件、时段不便"
+          />
+        </el-form-item>
+        <el-form-item label="下一步">
+          <el-input
+            v-model="externalObstructionForm.nextStep"
+            maxlength="1000"
+            placeholder="例如：明天上午再上门"
+          />
+        </el-form-item>
+      </el-form>
+      <p v-if="externalObstructionError" class="wb-hint" style="color: var(--el-color-danger)">
+        {{ externalObstructionError }}
+      </p>
+      <template #footer>
+        <el-button @click="externalObstructionDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="externalObstructionSubmitting" @click="submitExternalObstruction">
+          保存受阻记录
+        </el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 外部维修代录完工结果（T45 完工照片可选） -->
+    <el-dialog v-model="externalCompletionDialogVisible" title="代录外部维修完工" width="600px">
+      <p class="wb-hint" style="margin-top: 0">完工后工单进入「待验收」；照片选填，未上传照片也可以提交。</p>
+      <el-form label-width="110px" @submit.prevent>
+        <el-form-item label="维修结果">
+          <el-input
+            v-model="externalCompletionForm.repairResult"
+            type="textarea"
+            :rows="3"
+            maxlength="4000"
+            show-word-limit
+            placeholder="说明修了什么，例如：更换软管并拧紧密封"
+          />
+        </el-form-item>
+        <el-form-item label="完工照片">
+          <PhotoUploader
+            v-model="externalCompletionPhotos"
+            purpose="RESULT_PHOTO"
+            :disabled="externalCompletionSubmitting"
+          />
+        </el-form-item>
+      </el-form>
+      <p v-if="externalCompletionError" class="wb-hint" style="color: var(--el-color-danger)">
+        {{ externalCompletionError }}
+      </p>
+      <template #footer>
+        <el-button @click="externalCompletionDialogVisible = false">取消</el-button>
+        <el-button
+          type="primary"
+          :loading="externalCompletionSubmitting"
+          @click="submitExternalCompletion"
+        >
+          提交完工结果
+        </el-button>
       </template>
     </el-dialog>
   </div>

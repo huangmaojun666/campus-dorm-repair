@@ -1,7 +1,8 @@
-﻿import * as realApi from './api'
+import * as realApi from './api'
 import { mockStaffApi } from './mock'
 import type {
   AdjustVisitRequest,
+  AttachmentPurpose,
   CompletionRequest,
   CreateLocationRequest,
   DispatchRequest,
@@ -96,6 +97,15 @@ export const staffApi = {
     return staffMock
       ? mockStaffApi.completeRepair(orderNo, roundNo, payload)
       : realApi.completeRepair(orderNo, roundNo, payload)
+  },
+  getRepairResult(orderNo: string, roundNo: number) {
+    return staffMock ? mockStaffApi.getRepairResult(orderNo, roundNo) : realApi.getRepairResult(orderNo, roundNo)
+  },
+  uploadAttachment(file: File, purpose: AttachmentPurpose) {
+    return staffMock ? mockStaffApi.uploadAttachment(file, purpose) : realApi.uploadAttachment(file, purpose)
+  },
+  downloadAttachment(attachmentId: string) {
+    return staffMock ? mockStaffApi.downloadAttachment(attachmentId) : realApi.downloadAttachment(attachmentId)
   },
   getRepairOptions() {
     return staffMock ? mockStaffApi.getRepairOptions() : realApi.getRepairOptions()
