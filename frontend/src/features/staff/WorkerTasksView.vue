@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { staffApi } from './workbench/staffApi'
@@ -9,10 +9,13 @@ import {
   canRecordProgress,
   formatDateTime,
   formatLocation,
+  revokePhotoItems,
   STATUS_LABELS,
+  type PhotoUploadItem,
   type RepairTaskItem,
 } from './workbench/types'
 import StatusBadge from './components/StatusBadge.vue'
+import PhotoUploader from './components/PhotoUploader.vue'
 
 const loading = ref(false)
 const tasks = ref<RepairTaskItem[]>([])
@@ -26,6 +29,7 @@ const obstructionForm = reactive({ reason: '', nextStep: '' })
 const obstructionError = ref('')
 
 const completionForm = reactive({ repairResult: '' })
+const completionPhotos = ref<PhotoUploadItem[]>([])
 const completionError = ref('')
 
 const submitting = ref(false)
@@ -49,6 +53,7 @@ async function loadTasks() {
 }
 
 function selectTask(task: RepairTaskItem) {
+  resetCompletionPhotos()
   selected.value = task
   progressForm.publicProgress = ''
   progressForm.internalNotes = ''
@@ -60,7 +65,13 @@ function selectTask(task: RepairTaskItem) {
   completionError.value = ''
 }
 
+function resetCompletionPhotos() {
+  revokePhotoItems(completionPhotos.value)
+  completionPhotos.value = []
+}
+
 async function run(action: () => Promise<void>, fallback: string) {
+  if (submitting.value) return
   submitting.value = true
   try {
     await action()
@@ -128,16 +139,28 @@ function submitCompletion() {
     completionError.value = '请填写维修结果'
     return
   }
+  if (completionPhotos.value.some((item) => item.status === 'uploading')) {
+    completionError.value = '照片正在上传，请稍候'
+    return
+  }
+  if (completionPhotos.value.some((item) => item.status === 'failed')) {
+    completionError.value = '有照片上传失败，请重试或移除后再提交'
+    return
+  }
+  const photoRefs = completionPhotos.value
+    .map((item) => item.uploadRef)
+    .filter((ref): ref is string => Boolean(ref))
   const task = selected.value
   completionError.value = ''
   void run(async () => {
     const change = await staffApi.completeRepair(task.orderNo, task.roundNo, {
       expectedVersion: task.version,
       repairResult: completionForm.repairResult.trim(),
-      photoRefs: null,
+      photoRefs: photoRefs.length ? photoRefs : null,
     })
     ElMessage.success(`完工已提交，工单进入「${STATUS_LABELS[change.status]}」`)
     completionForm.repairResult = ''
+    resetCompletionPhotos()
   }, '提交完工失败')
 }
 
@@ -239,6 +262,9 @@ onMounted(loadTasks)
         <el-form label-width="110px" @submit.prevent>
           <el-form-item label="维修结果" :error="completionError">
             <el-input v-model="completionForm.repairResult" type="textarea" :rows="3" maxlength="4000" show-word-limit placeholder="说明修了什么，例如：更换软管并拧紧密封" />
+          </el-form-item>
+          <el-form-item label="完工照片">
+            <PhotoUploader v-model="completionPhotos" purpose="RESULT_PHOTO" :disabled="submitting" />
           </el-form-item>
           <el-form-item>
             <el-button type="primary" :loading="submitting" @click="submitCompletion">提交完工结果</el-button>

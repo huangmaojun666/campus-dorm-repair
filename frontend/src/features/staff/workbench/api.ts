@@ -4,6 +4,9 @@ import type { components } from '../../../shared/openapi'
 import type {
   AccountOption,
   AdjustVisitRequest,
+  AttachmentPurpose,
+  AttachmentSummary,
+  AttachmentUploadResponse,
   BuildingOption,
   CompletionRequest,
   CreateLocationRequest,
@@ -19,6 +22,7 @@ import type {
   RepairTaskPage,
   ReassignmentRequest,
   RecordWorkOrderRequest,
+  RepairResultResponse,
   RequestSupplementRequest,
   WorkOrderChange,
   WorkOrderDetail,
@@ -29,6 +33,9 @@ import type {
 export type {
   AccountOption,
   AdjustVisitRequest,
+  AttachmentPurpose,
+  AttachmentSummary,
+  AttachmentUploadResponse,
   BuildingOption,
   CompletionRequest,
   CreateLocationRequest,
@@ -44,6 +51,7 @@ export type {
   RepairTaskPage,
   ReassignmentRequest,
   RecordWorkOrderRequest,
+  RepairResultResponse,
   RequestSupplementRequest,
   WorkOrderChange,
   WorkOrderDetail,
@@ -164,7 +172,8 @@ export async function adjustVisit(
   roundNo: number,
   payload: AdjustVisitRequest,
 ): Promise<WorkOrderChange> {
-  const { data } = await api.post<WorkOrderChange>(roundPath(orderNo, roundNo, 'appointment'), payload)
+  // 契约与后端使用 PATCH 调整上门时段，与 POST /dispatch 等方法区分
+  const { data } = await api.patch<WorkOrderChange>(roundPath(orderNo, roundNo, 'appointment'), payload)
   return data
 }
 
@@ -222,6 +231,28 @@ export async function completeRepair(
   payload: CompletionRequest,
 ): Promise<WorkOrderChange> {
   const { data } = await api.post<WorkOrderChange>(roundPath(orderNo, roundNo, 'completion'), payload)
+  return data
+}
+
+export async function getRepairResult(orderNo: string, roundNo: number): Promise<RepairResultResponse> {
+  const { data } = await api.get<RepairResultResponse>(roundPath(orderNo, roundNo, 'result'))
+  return data
+}
+
+// ---------- 附件：临时上传、绑定后授权读取 ----------
+
+export async function uploadAttachment(file: File, purpose: AttachmentPurpose): Promise<AttachmentUploadResponse> {
+  const form = new FormData()
+  form.append('file', file)
+  form.append('purpose', purpose)
+  const { data } = await api.post<AttachmentUploadResponse>('/attachments', form)
+  return data
+}
+
+export async function downloadAttachment(attachmentId: string): Promise<Blob> {
+  const { data } = await api.get<Blob>(`/attachments/${encodeURIComponent(attachmentId)}`, {
+    responseType: 'blob',
+  })
   return data
 }
 

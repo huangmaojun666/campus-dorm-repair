@@ -1,5 +1,8 @@
-﻿import type {
+import type {
   AdjustVisitRequest,
+  AttachmentPurpose,
+  AttachmentSummary,
+  AttachmentUploadResponse,
   BuildingOption,
   CreateLocationRequest,
   EditLocationRequest,
@@ -14,6 +17,7 @@
   RecordWorkOrderRequest,
   RequestSupplementRequest,
   RepairOptions,
+  RepairResultResponse,
   RepairTaskPage,
   WorkOrderChange,
   WorkOrderDetail,
@@ -28,6 +32,7 @@ import type {
   WorkOrderSource,
   WorkOrderStatus,
 } from './types'
+import { MAX_PHOTO_BYTES } from './types'
 
 /**
  * 工作台 Mock 数据与接口替身。
@@ -88,6 +93,7 @@ interface MockOrder {
   visit: { startAt: string; endAt: string; attendanceRequirement: string } | null
   acceptanceOverdue: boolean
   nextStep: string
+  roundResults?: Record<number, MockRoundResult>
   timeline: {
     roundNo: number
     recordedAt: string
@@ -95,6 +101,12 @@ interface MockOrder {
     nextStatus: WorkOrderStatus
     publicProgress: string | null
   }[]
+}
+
+interface MockRoundResult {
+  repairResult: string
+  completedAt: string
+  photos: AttachmentSummary[]
 }
 
 function iso(hoursAgo: number): string {
@@ -334,6 +346,21 @@ const mockRatings: Record<string, { orderNo: string; score: number; comment: str
   'WO-2026-0009': { orderNo: 'WO-2026-0009', score: 4, comment: '师傅态度不错，来得也快', submittedAt: iso(47) },
 }
 
+/** 完工照片：临时上传引用与已绑定的附件二进制，用于本地 Mock 演示。 */
+const mockUploads = new Map<
+  string,
+  { file: File; purpose: AttachmentPurpose; mediaType: string; byteCount: number }
+>()
+const mockAttachmentBlobs = new Map<string, Blob>()
+
+mockOrders.find((order) => order.orderNo === 'WO-2026-0007')!.roundResults = {
+  1: {
+    repairResult: '已更换锁芯并加油，钥匙可正常转动',
+    completedAt: iso(30),
+    photos: [],
+  },
+}
+
 function findOrder(orderNo: string): MockOrder {
   const order = mockOrders.find((item) => item.orderNo === orderNo)
   if (!order) throw new Error(`工单 ${orderNo} 不存在`)
@@ -427,7 +454,7 @@ export const mockStaffApi = {
       acceptanceOverdue: order.acceptanceOverdue,
       canAccept: false,
       timeline: order.timeline,
-      attachments: [],
+      attachments: Object.values(order.roundResults ?? {}).flatMap((result) => result.photos),
       rating: mockRatings[order.orderNo] ?? null,
     })
   },
@@ -690,14 +717,76 @@ export const mockStaffApi = {
   completeRepair(orderNo: string, roundNo: number, payload: CompletionRequest): Promise<WorkOrderChange> {
     const order = findOrder(orderNo)
     if (order.version !== payload.expectedVersion) throw new Error('版本冲突')
+    const refs = payload.photoRefs ?? []
+    const uploads = refs.map((ref) => {
+      const upload = mockUploads.get(ref)
+      if (!upload || upload.purpose !== 'RESULT_PHOTO') throw new Error('照片引用无效或已过期')
+      return upload
+    })
+    const photoSummaries: AttachmentSummary[] = uploads.map((upload) => {
+      const attachmentId = crypto.randomUUID()
+      mockAttachmentBlobs.set(attachmentId, upload.file)
+      return {
+        attachmentId,
+        purpose: 'RESULT_PHOTO',
+        visibility: 'SHARED',
+        mediaType: upload.mediaType as 'image/jpeg' | 'image/png',
+        byteCount: upload.byteCount,
+      }
+    })
+    const completedAt = new Date().toISOString()
+    order.roundResults = {
+      ...(order.roundResults ?? {}),
+      [roundNo]: {
+        repairResult: payload.repairResult,
+        completedAt,
+        photos: photoSummaries,
+      },
+    }
+    for (const ref of refs) mockUploads.delete(ref)
     order.timeline.push({
       roundNo,
-      recordedAt: new Date().toISOString(),
+      recordedAt: completedAt,
       operationType: '完工',
       nextStatus: 'PENDING_ACCEPTANCE',
       publicProgress: payload.repairResult,
     })
     return delay(changeOf(order, 'PENDING_ACCEPTANCE', '等待主工单报修人验收'))
+  },
+
+  getRepairResult(orderNo: string, roundNo: number): Promise<RepairResultResponse> {
+    const order = findOrder(orderNo)
+    const result = order.roundResults?.[roundNo]
+    if (!result) throw new Error('该轮暂无维修结果')
+    return delay({
+      orderNo: order.orderNo,
+      roundNo,
+      repairResult: result.repairResult,
+      completedAt: result.completedAt,
+      photos: result.photos,
+    })
+  },
+
+  uploadAttachment(file: File, purpose: AttachmentPurpose): Promise<AttachmentUploadResponse> {
+    if (file.type !== 'image/jpeg' && file.type !== 'image/png') {
+      throw new Error('仅支持 JPG 或 PNG 图片')
+    }
+    if (file.size <= 0) throw new Error('图片文件为空')
+    if (file.size > MAX_PHOTO_BYTES) throw new Error('单张照片不能超过 5 MiB')
+    const uploadRef = `mock-upload-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+    mockUploads.set(uploadRef, { file, purpose, mediaType: file.type, byteCount: file.size })
+    return delay({
+      uploadRef,
+      purpose,
+      mediaType: file.type,
+      byteCount: file.size,
+    })
+  },
+
+  downloadAttachment(attachmentId: string): Promise<Blob> {
+    const blob = mockAttachmentBlobs.get(attachmentId)
+    if (!blob) throw new Error('附件不存在或不可见')
+    return delay(blob)
   },
 
   getRepairOptions(): Promise<RepairOptions> {
