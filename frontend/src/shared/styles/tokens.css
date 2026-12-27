@@ -1,0 +1,42 @@
+/* 全局设计变量：毛玻璃表面、语义色、圆角与动效。
+   学生端与工作台共用；工作台可继续沿用 Element Plus 变量。 */
+:root {
+  --font-sans: 'Inter', 'PingFang SC', 'HarmonyOS Sans SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui,
+    -apple-system, 'Segoe UI', sans-serif;
+
+  --c-primary: #2563eb;
+  --c-primary-bright: #3b82f6;
+  --c-primary-deep: #1d4ed8;
+  --c-primary-soft: rgba(37, 99, 235, 0.1);
+  --c-indigo: #6366f1;
+  --c-text: #0f2747;
+  --c-text-2: #47607f;
+  --c-text-3: #7d92ad;
+  --c-success: #0f9d6e;
+  --c-success-soft: rgba(15, 157, 110, 0.12);
+  --c-warning: #d97706;
+  --c-warning-soft: rgba(217, 119, 6, 0.13);
+  --c-danger: #dc2626;
+  --c-danger-soft: rgba(220, 38, 38, 0.11);
+  --c-info: #54769c;
+  --c-info-soft: rgba(84, 118, 156, 0.13);
+
+  --glass-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.74), rgba(255, 255, 255, 0.44));
+  --glass-bg-strong: linear-gradient(135deg, rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.64));
+  --glass-bg-soft: linear-gradient(135deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.26));
+  --glass-border: rgba(255, 255, 255, 0.78);
+  --glass-line: rgba(148, 178, 214, 0.28);
+  --glass-blur: 22px;
+  --glass-shadow: 0 18px 40px -20px rgba(30, 64, 120, 0.28), 0 4px 14px -6px rgba(30, 64, 120, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.82);
+  --glass-shadow-hover: 0 24px 48px -20px rgba(30, 64, 120, 0.34), 0 8px 18px -8px rgba(30, 64, 120, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.88);
+
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-xl: 28px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --nav-height: 64px;
+  --tabbar-height: 64px;
+}
