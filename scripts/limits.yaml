@@ -1,0 +1,10 @@
+services:
+  db:
+    cpus: 1.5
+    mem_limit: 3g
+  backend:
+    cpus: 2.25
+    mem_limit: 4g
+  frontend:
+    cpus: 0.25
+    mem_limit: 1g
