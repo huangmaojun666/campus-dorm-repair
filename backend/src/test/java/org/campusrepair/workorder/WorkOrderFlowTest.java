@@ -46,6 +46,7 @@ class WorkOrderFlowTest {
     @org.springframework.test.context.bean.override.mockito.MockitoBean
     org.springframework.mail.MailSender sender;
     @Autowired org.campusrepair.notification.MailDelivery delivery;
+    @Autowired org.campusrepair.attachment.persistence.PhotoStore photos;
     @Autowired JdbcTemplate db;
     @Autowired WorkOrderCommands commands;
     @Autowired WorkOrderQueries queries;
@@ -59,6 +60,7 @@ class WorkOrderFlowTest {
 
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry properties) {
+        properties.add("repair.uploads-dir", () -> "target/" + SCHEMA);
         properties.add("spring.datasource.url", () -> System.getenv("REPAIR_TEST_JDBC_URL"));
         properties.add("spring.flyway.default-schema", () -> SCHEMA);
         properties.add("spring.datasource.hikari.schema", () -> SCHEMA);
@@ -153,6 +155,25 @@ class WorkOrderFlowTest {
         login(student, "STUDENT");
         assertEquals("301", queries.detail(no).location().locationNumber());
         assertThrows(RepairFailure.class, () -> commands.create(report("漏水")));
+    }
+
+    @Test
+    void expiredUploadsAreRemovedButBoundPhotosSurviveCleanup() throws Exception {
+        var file = new org.springframework.mock.web.MockMultipartFile("file", "test.png", "image/png", new byte[]{1});
+        var purpose = org.campusrepair.attachment.domain.AttachmentPurpose.FAULT_PHOTO;
+        var expired = photos.upload(file, purpose).uploadRef();
+        var valid = photos.upload(file, purpose).uploadRef();
+        db.update("update photo_upload set expires_at=now()-interval '1 second' where id=?", UUID.fromString(expired));
+        var rejected = new CreateWorkOrderRequest("retry", location, "水电", "漏水", List.of(expired), null);
+        assertThrows(RepairFailure.class, () -> commands.create(rejected));
+        var request = new CreateWorkOrderRequest("retry", location, "水电", "漏水", List.of(valid), null);
+        no = commands.create(request).change().orderNo();
+        photos.removeExpired();
+        assertEquals(0, db.queryForObject("select count(*) from photo_upload where uploaded_by=?", Integer.class, student));
+        var photo = photos.download(queries.detail(no).attachments().getFirst().attachmentId());
+        assertTrue(photo.resource().exists());
+        assertFalse(java.nio.file.Files.exists(photo.resource().getFile().toPath().resolveSibling(expired)));
+        java.nio.file.Files.delete(photo.resource().getFile().toPath());
     }
 
     @Test

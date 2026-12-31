@@ -15,6 +15,7 @@ import org.campusrepair.repair.api.RepairFailure;
 import org.campusrepair.repair.persistence.RepairAccounts;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Repository;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -78,6 +79,20 @@ public class PhotoStore implements ResultPhotoBinder {
         this.db = db;
         this.accounts = accounts;
         this.root = Path.of(dir);
+    }
+
+    @Scheduled(fixedDelay = 600000, initialDelay = 60000)
+    @Transactional(rollbackFor = IOException.class)
+    public void removeExpired() throws IOException {
+        // Lock the same rows consumed by bind. Bound files have no upload row.
+        var expired = db.queryForList("""
+            select id from photo_upload where expires_at<=now()
+            order by expires_at limit 500 for update skip locked
+            """, UUID.class);
+        for (UUID id : expired) {
+            Files.deleteIfExists(root.resolve(id.toString()));
+            db.update("delete from photo_upload where id=?", id);
+        }
     }
 
     public AttachmentUploadResponse upload(MultipartFile file, AttachmentPurpose purpose) throws IOException {
