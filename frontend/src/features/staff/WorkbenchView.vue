@@ -18,7 +18,6 @@ import {
   canScheduleExternal,
   formatDateTime,
   formatLocation,
-  revokePhotoItems,
   STATUS_LABELS,
   type AccountOption,
   type BuildingOption,
@@ -27,13 +26,13 @@ import {
   type WorkOrderListItem,
   type WorkOrderStatus,
   type DispatchPath,
-  type PhotoUploadItem,
   type ReassignmentRequest,
   type RepairResultResponse,
 } from './workbench/types'
-import StatusBadge from './components/StatusBadge.vue'
+import EmptyState from '../../shared/components/EmptyState.vue'
+import PhotoUploader, { type UploadedPhoto } from '../../shared/components/PhotoUploader.vue'
+import StatusBadge from '../../shared/components/StatusBadge.vue'
 import AttachmentGallery from './components/AttachmentGallery.vue'
-import PhotoUploader from './components/PhotoUploader.vue'
 
 const loading = ref(false)
 const orders = ref<WorkOrderListItem[]>([])
@@ -132,7 +131,7 @@ const externalObstructionSubmitting = ref(false)
 
 const externalCompletionDialogVisible = ref(false)
 const externalCompletionForm = reactive({ repairResult: '' })
-const externalCompletionPhotos = ref<PhotoUploadItem[]>([])
+const externalCompletionPhotos = ref<UploadedPhoto[]>([])
 const externalCompletionError = ref('')
 const externalCompletionSubmitting = ref(false)
 
@@ -567,8 +566,13 @@ async function submitExternalObstruction() {
 }
 
 function resetExternalCompletionPhotos() {
-  revokePhotoItems(externalCompletionPhotos.value)
+  for (const photo of externalCompletionPhotos.value) URL.revokeObjectURL(photo.previewUrl)
   externalCompletionPhotos.value = []
+}
+
+async function uploadResultPhoto(file: File): Promise<{ uploadRef: string }> {
+  const result = await staffApi.uploadAttachment(file, 'RESULT_PHOTO')
+  return { uploadRef: result.uploadRef }
 }
 
 function openExternalCompletion() {
@@ -584,14 +588,6 @@ async function submitExternalCompletion() {
   error.value = ''
   if (!externalCompletionForm.repairResult.trim()) {
     error.value = '请填写维修结果'
-    return
-  }
-  if (externalCompletionPhotos.value.some((item) => item.status === 'uploading')) {
-    error.value = '照片正在上传，请稍候'
-    return
-  }
-  if (externalCompletionPhotos.value.some((item) => item.status === 'failed')) {
-    error.value = '有照片上传失败，请重试或移除后再提交'
     return
   }
   if (externalCompletionSubmitting.value) return
@@ -863,7 +859,10 @@ onMounted(async () => {
       </section>
 
       <section class="wb-card">
-        <el-table v-loading="loading" :data="orders" row-key="orderNo" empty-text="当前筛选条件下暂无工单" @row-click="(row: WorkOrderListItem) => openOrder(row.orderNo)">
+        <el-table v-loading="loading" :data="orders" row-key="orderNo" @row-click="(row: WorkOrderListItem) => openOrder(row.orderNo)">
+          <template #empty>
+            <EmptyState icon="inbox" title="暂无工单" description="当前筛选条件下没有符合条件的工单" />
+          </template>
           <el-table-column prop="orderNo" label="工单号" width="160" />
           <el-table-column label="地点" min-width="200">
             <template #default="{ row }">{{ formatLocation(row.location) }}</template>
@@ -1269,8 +1268,8 @@ onMounted(async () => {
         <el-form-item label="完工照片">
           <PhotoUploader
             v-model="externalCompletionPhotos"
-            purpose="RESULT_PHOTO"
-            :disabled="externalCompletionSubmitting"
+            :upload="uploadResultPhoto"
+            label="完工照片（选填）"
           />
         </el-form-item>
       </el-form>

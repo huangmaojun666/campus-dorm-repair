@@ -32,13 +32,13 @@ import type {
   WorkOrderSource,
   WorkOrderStatus,
 } from './types'
-import { MAX_PHOTO_BYTES } from './types'
+
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024
 
 /**
  * 工作台 Mock 数据与接口替身。
- * 后端接口尚未实现时，页面通过 `USE_MOCK` 走这里，保持与 OpenAPI 契约一致的返回结构。
+ * 后端接口尚未实现时，页面通过共享配置 `USE_MOCK` 走这里，保持与 OpenAPI 契约一致的返回结构。
  */
-export const USE_MOCK = true
 
 const buildings: BuildingOption[] = [
   { buildingId: 'b1000000-0000-4000-8000-000000000001', name: 'A 栋' },

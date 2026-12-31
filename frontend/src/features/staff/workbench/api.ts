@@ -1,5 +1,5 @@
 import axios from 'axios'
-import { api } from '../../../shared/api'
+import { api } from '../../../shared/http'
 import type { components } from '../../../shared/openapi'
 import type {
   AccountOption,
@@ -255,6 +255,7 @@ export async function downloadAttachment(attachmentId: string): Promise<Blob> {
   })
   return data
 }
+
 
 // ---------- 选项数据 ----------
 
