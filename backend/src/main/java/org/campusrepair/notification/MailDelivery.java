@@ -27,7 +27,7 @@ public class MailDelivery {
         this.login = login;
     }
 
-    @Scheduled(fixedDelay = 2000, initialDelay = 2000)
+    @Scheduled(fixedDelay = 2000, initialDelayString = "${repair.mail-initial-delay:2000}")
     public void deliver() {
         for (int i = 0; i < 25; i++) {
             if (!Boolean.TRUE.equals(transactions.execute(status -> sendNext()))) break;
