@@ -1,7 +1,8 @@
 package org.campusrepair.attachment.api;
 
 import java.io.IOException;
-import java.io.InputStream;
+import javax.imageio.ImageIO;
+import javax.imageio.stream.MemoryCacheImageInputStream;
 import java.util.Arrays;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -34,11 +35,26 @@ final class AttachmentUploadValidation {
             throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Only JPEG and PNG photos are supported.");
         }
 
-        try (InputStream input = file.getInputStream()) {
+        try (var input = file.getInputStream()) {
             if (!Arrays.equals(input.readNBytes(expected.length), expected)) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Photo signature does not match the declared type.");
             }
-        } catch (IOException exception) {
+            try (var stream = new MemoryCacheImageInputStream(file.getInputStream())) {
+                var reader = ImageIO.getImageReadersByFormatName(expected == JPEG ? "jpeg" : "png").next();
+                try {
+                    reader.setInput(stream);
+                    reader.addIIOReadWarningListener((source, warning) -> {
+                        throw new IllegalArgumentException("Damaged photo");
+                    });
+                    if ((long) reader.getWidth(0) * reader.getHeight(0) > 32000000) {
+                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Photo exceeds 32 megapixels.");
+                    }
+                    reader.read(0).flush();
+                } finally {
+                    reader.dispose();
+                }
+            }
+        } catch (IOException | IllegalArgumentException exception) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Could not read the photo.", exception);
         }
     }

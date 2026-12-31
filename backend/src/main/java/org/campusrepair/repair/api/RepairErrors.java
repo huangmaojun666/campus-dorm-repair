@@ -7,7 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-@RestControllerAdvice(basePackages = {"org.campusrepair.repair.api", "org.campusrepair.acceptance.api",
+@RestControllerAdvice(basePackages = {"org.campusrepair.attachment.api", "org.campusrepair.repair.api", "org.campusrepair.acceptance.api",
     "org.campusrepair.workorder.api", "org.campusrepair.location.api"})
 public class RepairErrors {
     @ExceptionHandler(RepairFailure.class)
