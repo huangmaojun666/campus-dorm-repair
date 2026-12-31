@@ -233,3 +233,32 @@
 .wb-stats__item--danger .wb-stats__value {
   color: var(--el-color-danger);
 }
+
+/* T45：按轮次展示的维修结果与照片 */
+.wb-result-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.wb-result {
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 8px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wb-result__meta {
+  margin: 0;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+
+.wb-result__text {
+  margin: 0;
+  font-size: 14px;
+  white-space: pre-wrap;
+  color: var(--el-text-color-primary);
+}

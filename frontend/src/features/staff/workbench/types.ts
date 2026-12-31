@@ -33,6 +33,31 @@ export type BuildingOption = components['schemas']['BuildingOption']
 export type AccountOption = components['schemas']['AccountOption']
 export type AccountRole = components['schemas']['AccountRole']
 export type RatingResponse = components['schemas']['RatingResponse']
+export type AttachmentPurpose = components['schemas']['AttachmentPurpose']
+export type AttachmentSummary = components['schemas']['AttachmentSummary']
+export type AttachmentUploadResponse = components['schemas']['AttachmentUploadResponse']
+export type RepairResultResponse = components['schemas']['RepairResultResponse']
+
+/** 单张照片上限，与 SRS、附件接口校验保持一致。 */
+export const MAX_PHOTO_BYTES = 5 * 1024 * 1024
+
+/** 工作台完工照片的选择、上传和预览状态。 */
+export interface PhotoUploadItem {
+  id: string
+  fileName: string
+  previewUrl: string
+  status: 'uploading' | 'uploaded' | 'failed'
+  uploadRef?: string
+  error?: string
+  file: File
+}
+
+/** 释放照片预览占用的 object URL。 */
+export function revokePhotoItems(items: PhotoUploadItem[]): void {
+  for (const item of items) {
+    if (item.previewUrl) URL.revokeObjectURL(item.previewUrl)
+  }
+}
 
 /** 状态在界面上的中文名称，与 SRS v1.0 及状态图保持一致。 */
 export const STATUS_LABELS: Record<WorkOrderStatus, string> = {

@@ -1,0 +1,169 @@
+%% 数据库 ER 图（依据 Flyway V1__create_repair_schema.sql 绘制）
+%% 说明：只列出主键、外键和关键业务字段；完整字段与约束以迁移脚本为准。
+%% 关键约束：
+%%   work_order(reporter_id, submission_key) 唯一：提交重试不重复建单
+%%   repair_round(order_no, round_no) 唯一：一张工单可有多轮维修
+%%   dispatch_record(round_id) WHERE is_current 唯一：每轮最多一条当前派发
+%%   acceptance_record(round_id) 唯一：每轮最多一条最终验收结论
+%%   rating(order_no) 为主键：每单最多一条评价
+%%   notification_task(event_key, recipient_id) 唯一：同一事件同一收件人只登记一次
+erDiagram
+    business_account {
+        uuid id PK
+        varchar login_id UK
+        varchar role
+        boolean enabled
+        varchar email
+    }
+
+    building {
+        uuid id PK
+        varchar name
+    }
+
+    managed_building {
+        uuid admin_id PK "联合主键，FK 指向 business_account"
+        uuid building_id PK "联合主键，FK 指向 building"
+    }
+
+    repair_location {
+        uuid id PK
+        uuid building_id FK
+        varchar location_number
+        varchar location_type
+        boolean enabled
+    }
+
+    work_order {
+        varchar order_no PK
+        uuid reporter_id FK
+        uuid recorded_by FK "代录人，可空"
+        uuid location_id FK
+        varchar building_name_at_report "地点快照"
+        varchar location_number_at_report "地点快照"
+        varchar location_type_at_report "地点快照"
+        varchar category
+        text description
+        varchar status
+        varchar source
+        integer version
+        varchar submission_key "与 reporter_id 联合唯一"
+        varchar main_order_no FK "重复报修的主单，可空"
+        varchar original_order_no FK "复发前的原单，可空"
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    repair_round {
+        uuid id PK
+        varchar order_no FK
+        integer round_no "与 order_no 联合唯一"
+        varchar dispatch_path
+        uuid started_by FK "可空"
+        timestamptz started_at
+        text repair_result
+        timestamptz completed_at
+        timestamptz pending_acceptance_since
+    }
+
+    dispatch_record {
+        uuid id PK
+        uuid round_id FK
+        varchar dispatch_path "与 round_id 共同匹配 repair_round"
+        uuid handled_by FK
+        uuid worker_id FK "站内维修人员，外部为空"
+        boolean is_current
+        timestamptz recorded_at
+        varchar external_recipient "外部接收方"
+        timestamptz transferred_at
+        timestamptz visit_start
+        timestamptz visit_end
+        text attendance_requirement
+        text change_reason
+    }
+
+    acceptance_record {
+        uuid id PK
+        uuid round_id FK "每轮唯一"
+        uuid student_id FK
+        varchar outcome
+        text reason
+        timestamptz accepted_at
+    }
+
+    handling_record {
+        uuid id PK
+        uuid round_id FK
+        uuid actor_id FK
+        varchar operation_type
+        timestamptz recorded_at
+        varchar previous_status
+        varchar next_status
+        text public_progress
+        text obstruction_reason
+        text next_step
+    }
+
+    attachment {
+        uuid id PK
+        varchar order_no FK
+        uuid round_id FK "结果照片归属轮次，可空"
+        uuid uploaded_by FK
+        varchar purpose
+        varchar media_type
+        bigint byte_count
+        text storage_ref
+        varchar visibility
+    }
+
+    rating {
+        varchar order_no PK "同时是 FK，指向 work_order"
+        uuid student_id FK
+        smallint score
+        text comment
+        timestamptz submitted_at
+    }
+
+    notification_task {
+        uuid id PK
+        uuid round_id FK
+        uuid recipient_id FK
+        varchar event_key
+        varchar event_type
+        varchar send_status
+        timestamptz created_at
+        timestamptz acknowledged_at
+        text failure_reason
+    }
+
+    %% ===== 账号、楼栋与地点 =====
+    business_account ||--o{ managed_building : "管理员管理楼栋"
+    building ||--o{ managed_building : "楼栋管理员范围"
+    building ||--o{ repair_location : "包含房间和公共区域"
+
+    %% ===== 工单 =====
+    business_account ||--o{ work_order : "报修人"
+    business_account |o--o{ work_order : "代录人"
+    repair_location ||--o{ work_order : "报修地点"
+    work_order |o--o{ work_order : "重复报修主单"
+    work_order |o--o{ work_order : "复发原单"
+
+    %% ===== 轮次与派发 =====
+    work_order ||--o{ repair_round : "维修轮次"
+    repair_round ||--o{ dispatch_record : "派发记录"
+    business_account ||--o{ dispatch_record : "派发/改派经手人"
+    business_account |o--o{ dispatch_record : "维修人员"
+    business_account |o--o{ repair_round : "开工登记"
+
+    %% ===== 处理、验收、附件、评价、通知 =====
+    repair_round ||--o{ handling_record : "处理记录"
+    business_account ||--o{ handling_record : "操作人"
+    repair_round ||--o| acceptance_record : "验收结论"
+    business_account ||--o{ acceptance_record : "验收学生"
+    work_order ||--o{ attachment : "附件"
+    business_account ||--o{ attachment : "上传人"
+    repair_round |o--o{ attachment : "结果照片"
+    work_order ||--o| rating : "评价"
+    business_account ||--o{ rating : "评价学生"
+    repair_round ||--o{ notification_task : "通知轮次"
+    business_account ||--o{ notification_task : "收件人"
