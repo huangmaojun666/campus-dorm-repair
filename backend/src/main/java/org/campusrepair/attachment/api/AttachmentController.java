@@ -4,7 +4,7 @@ import java.util.UUID;
 import org.campusrepair.attachment.persistence.PhotoStore;
 import org.campusrepair.attachment.api.AttachmentDtos.AttachmentUploadResponse;
 import org.campusrepair.attachment.domain.AttachmentPurpose;
-import org.campusrepair.common.api.NotImplementedException;
+import org.springframework.http.CacheControl;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -38,6 +38,8 @@ public class AttachmentController {
 
     @GetMapping("/attachments/{attachmentId}")
     public ResponseEntity<Resource> downloadAttachment(@PathVariable("attachmentId") UUID attachmentId) {
-        throw new NotImplementedException();
+        var photo = photos.download(attachmentId);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+            .contentType(MediaType.parseMediaType(photo.mediaType())).body(photo.resource());
     }
 }

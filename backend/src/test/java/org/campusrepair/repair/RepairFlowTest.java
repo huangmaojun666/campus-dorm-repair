@@ -242,7 +242,7 @@ class RepairFlowTest {
             """)).andExpect(status().isBadRequest());
         mvc.perform(post(url).contentType("application/json").content("""
             {"expectedVersion":2,"repairResult":"修复","photoRefs":["unbound"]}
-            """)).andExpect(status().isNotImplemented());
+            """)).andExpect(status().isBadRequest());
         assertEquals(IN_REPAIR, repair.tasks(1, 20, false).items().getFirst().status());
         assertEquals(1, count("notification_task"));
         assertEquals(2, count("handling_record"));
