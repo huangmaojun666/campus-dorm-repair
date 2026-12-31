@@ -1,5 +1,6 @@
 import * as realApi from './api'
 import { mockStaffApi } from './mock'
+import { USE_MOCK } from '../../../shared/config'
 import type {
   AdjustVisitRequest,
   AttachmentPurpose,
@@ -22,7 +23,7 @@ import type {
  * 工作台数据入口。
  * `staffMock` 打开时走本地替身，关闭后自动改用真实接口，页面代码无需改动。
  */
-export const staffMock = true
+export const staffMock = USE_MOCK
 
 export const staffApi = {
   listWorkOrders(query: ListWorkOrdersQuery) {

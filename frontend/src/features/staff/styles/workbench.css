@@ -1,6 +1,4 @@
-/* 工作台样式变量。
-   两端共用样式由成员 1 在 shared 中提供，这里只放工作台自身的密度与布局约定。
-   状态颜色统一取 Element Plus 的语义色，与 STATUS_TONE 对应。 */
+/* 工作台专用布局与密度。共享表面、按钮和状态样式来自 shared/styles。 */
 .wb-page {
   display: flex;
   flex-direction: column;
@@ -8,7 +6,7 @@
   padding: var(--wb-page-padding, 20px 24px);
   min-height: 100%;
   box-sizing: border-box;
-  color: var(--el-text-color-primary);
+  color: var(--c-text);
 }
 
 .wb-page__header {
@@ -28,13 +26,10 @@
 .wb-page__subtitle {
   margin: 4px 0 0;
   font-size: 13px;
-  color: var(--el-text-color-secondary);
+  color: var(--c-text-3);
 }
 
 .wb-card {
-  background: var(--el-bg-color);
-  border: 1px solid var(--el-border-color-lighter);
-  border-radius: 8px;
   padding: 16px;
 }
 
@@ -52,12 +47,12 @@
 .wb-empty {
   padding: 32px 0;
   text-align: center;
-  color: var(--el-text-color-secondary);
+  color: var(--c-text-3);
 }
 
 .wb-hint {
   font-size: 12px;
-  color: var(--el-text-color-secondary);
+  color: var(--c-text-3);
 }
 
 .wb-field {
@@ -77,53 +72,10 @@
   gap: 8px;
 }
 
-/* 状态徽标 */
-.wb-status {
-  display: inline-flex;
-  align-items: center;
-  height: 22px;
-  padding: 0 8px;
-  border-radius: 11px;
-  font-size: 12px;
-  line-height: 1;
-  white-space: nowrap;
-}
-
-.wb-status--warning {
-  color: var(--el-color-warning-dark-2);
-  background: var(--el-color-warning-light-9);
-}
-
-.wb-status--primary {
-  color: var(--el-color-primary-dark-2);
-  background: var(--el-color-primary-light-9);
-}
-
-.wb-status--info {
-  color: var(--el-color-info-dark-2);
-  background: var(--el-color-info-light-9);
-}
-
-.wb-status--success {
-  color: var(--el-color-success-dark-2);
-  background: var(--el-color-success-light-9);
-}
-
-.wb-status--danger {
-  color: var(--el-color-danger-dark-2);
-  background: var(--el-color-danger-light-9);
-}
-
-.wb-status--overdue {
-  margin-left: 6px;
-  color: var(--el-color-danger);
-  border: 1px solid var(--el-color-danger-light-5);
-}
-
 .wb-tabs {
   display: flex;
   gap: 4px;
-  border-bottom: 1px solid var(--el-border-color-lighter);
+  border-bottom: 1px solid var(--glass-line);
 }
 
 .wb-tabs__item {
@@ -131,14 +83,14 @@
   border: none;
   background: none;
   font-size: 14px;
-  color: var(--el-text-color-regular);
+  color: var(--c-text-2);
   cursor: pointer;
   border-bottom: 2px solid transparent;
 }
 
 .wb-tabs__item--active {
-  color: var(--el-color-primary);
-  border-bottom-color: var(--el-color-primary);
+  color: var(--c-primary);
+  border-bottom-color: var(--c-primary);
   font-weight: 600;
 }
 
@@ -159,7 +111,7 @@
 }
 
 .wb-timeline__time {
-  color: var(--el-text-color-secondary);
+  color: var(--c-text-3);
   font-variant-numeric: tabular-nums;
 }
 
@@ -188,16 +140,6 @@
   flex-wrap: wrap;
 }
 
-.wb-rating__comment {
-  margin: 0;
-  padding: 10px 12px;
-  background: var(--el-fill-color-lighter);
-  border-radius: 6px;
-  font-size: 13px;
-  color: var(--el-text-color-regular);
-  white-space: pre-wrap;
-}
-
 /* T16：积压与超时计数 */
 .wb-stats {
   display: grid;
@@ -211,27 +153,27 @@
   flex-direction: column;
   gap: 4px;
   padding: 8px 12px;
-  border-left: 3px solid var(--el-border-color-light);
+  border-left: 3px solid var(--glass-line);
 }
 
 .wb-stats__item--danger {
-  border-left-color: var(--el-color-danger);
+  border-left-color: var(--c-danger);
 }
 
 .wb-stats__label {
   font-size: 12px;
-  color: var(--el-text-color-secondary);
+  color: var(--c-text-3);
 }
 
 .wb-stats__value {
   font-size: 20px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: var(--el-text-color-primary);
+  color: var(--c-text);
 }
 
 .wb-stats__item--danger .wb-stats__value {
-  color: var(--el-color-danger);
+  color: var(--c-danger);
 }
 
 /* T45：按轮次展示的维修结果与照片 */
@@ -242,8 +184,9 @@
 }
 
 .wb-result {
-  border: 1px solid var(--el-border-color-lighter);
-  border-radius: 8px;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-md);
+  background: var(--glass-bg-soft);
   padding: 12px;
   display: flex;
   flex-direction: column;
@@ -253,12 +196,12 @@
 .wb-result__meta {
   margin: 0;
   font-size: 12px;
-  color: var(--el-text-color-secondary);
+  color: var(--c-text-3);
 }
 
 .wb-result__text {
   margin: 0;
   font-size: 14px;
   white-space: pre-wrap;
-  color: var(--el-text-color-primary);
+  color: var(--c-text);
 }

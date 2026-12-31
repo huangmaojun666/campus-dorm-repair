@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { staffApi } from './workbench/staffApi'
 import { toErrorMessage } from './workbench/api'
+import EmptyState from '../../shared/components/EmptyState.vue'
 import {
   LOCATION_TYPE_LABELS,
   type BuildingOption,
@@ -181,7 +182,10 @@ onMounted(loadBuildings)
     </section>
 
     <section class="wb-card">
-      <el-table v-loading="loading" :data="filtered" row-key="locationId" empty-text="该楼栋暂无地点">
+      <el-table v-loading="loading" :data="filtered" row-key="locationId">
+        <template #empty>
+          <EmptyState icon="inbox" title="暂无地点" description="该楼栋暂时没有可维护的地点" />
+        </template>
         <el-table-column prop="locationNumber" label="编号" min-width="180" />
         <el-table-column label="类型" width="120">
           <template #default="{ row }">{{ LOCATION_TYPE_LABELS[row.locationType as LocationType] }}</template>

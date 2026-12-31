@@ -9,13 +9,12 @@ import {
   canRecordProgress,
   formatDateTime,
   formatLocation,
-  revokePhotoItems,
   STATUS_LABELS,
-  type PhotoUploadItem,
   type RepairTaskItem,
 } from './workbench/types'
-import StatusBadge from './components/StatusBadge.vue'
-import PhotoUploader from './components/PhotoUploader.vue'
+import EmptyState from '../../shared/components/EmptyState.vue'
+import PhotoUploader, { type UploadedPhoto } from '../../shared/components/PhotoUploader.vue'
+import StatusBadge from '../../shared/components/StatusBadge.vue'
 
 const loading = ref(false)
 const tasks = ref<RepairTaskItem[]>([])
@@ -29,7 +28,7 @@ const obstructionForm = reactive({ reason: '', nextStep: '' })
 const obstructionError = ref('')
 
 const completionForm = reactive({ repairResult: '' })
-const completionPhotos = ref<PhotoUploadItem[]>([])
+const completionPhotos = ref<UploadedPhoto[]>([])
 const completionError = ref('')
 
 const submitting = ref(false)
@@ -66,8 +65,13 @@ function selectTask(task: RepairTaskItem) {
 }
 
 function resetCompletionPhotos() {
-  revokePhotoItems(completionPhotos.value)
+  for (const photo of completionPhotos.value) URL.revokeObjectURL(photo.previewUrl)
   completionPhotos.value = []
+}
+
+async function uploadResultPhoto(file: File): Promise<{ uploadRef: string }> {
+  const result = await staffApi.uploadAttachment(file, 'RESULT_PHOTO')
+  return { uploadRef: result.uploadRef }
 }
 
 async function run(action: () => Promise<void>, fallback: string) {
@@ -139,17 +143,7 @@ function submitCompletion() {
     completionError.value = '请填写维修结果'
     return
   }
-  if (completionPhotos.value.some((item) => item.status === 'uploading')) {
-    completionError.value = '照片正在上传，请稍候'
-    return
-  }
-  if (completionPhotos.value.some((item) => item.status === 'failed')) {
-    completionError.value = '有照片上传失败，请重试或移除后再提交'
-    return
-  }
-  const photoRefs = completionPhotos.value
-    .map((item) => item.uploadRef)
-    .filter((ref): ref is string => Boolean(ref))
+  const photoRefs = completionPhotos.value.map((item) => item.uploadRef)
   const task = selected.value
   completionError.value = ''
   void run(async () => {
@@ -185,10 +179,12 @@ onMounted(loadTasks)
         v-loading="loading"
         :data="tasks"
         row-key="orderNo"
-        empty-text="暂无指派给你的任务"
         highlight-current-row
         @row-click="selectTask"
       >
+        <template #empty>
+          <EmptyState icon="inbox" title="暂无任务" description="当前没有指派给你的任务" />
+        </template>
         <el-table-column prop="orderNo" label="工单号" width="160" />
         <el-table-column label="地点" min-width="200">
           <template #default="{ row }">{{ formatLocation(row.location) }}</template>
@@ -264,7 +260,7 @@ onMounted(loadTasks)
             <el-input v-model="completionForm.repairResult" type="textarea" :rows="3" maxlength="4000" show-word-limit placeholder="说明修了什么，例如：更换软管并拧紧密封" />
           </el-form-item>
           <el-form-item label="完工照片">
-            <PhotoUploader v-model="completionPhotos" purpose="RESULT_PHOTO" :disabled="submitting" />
+            <PhotoUploader v-model="completionPhotos" :upload="uploadResultPhoto" label="完工照片（选填）" />
           </el-form-item>
           <el-form-item>
             <el-button type="primary" :loading="submitting" @click="submitCompletion">提交完工结果</el-button>

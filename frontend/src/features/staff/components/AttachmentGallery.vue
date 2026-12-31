@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, watch } from 'vue'
+import PhotoLightbox from '../../../shared/components/PhotoLightbox.vue'
 import { staffApi } from '../workbench/staffApi'
 import { toErrorMessage } from '../workbench/api'
 import type { AttachmentSummary } from '../workbench/types'
@@ -20,6 +21,7 @@ interface GalleryItem {
 }
 
 const items = ref<GalleryItem[]>([])
+const preview = ref<{ src: string; alt: string } | null>(null)
 let urls: string[] = []
 let loadToken = 0
 
@@ -55,6 +57,10 @@ async function load() {
   )
 }
 
+function openPreview(item: GalleryItem) {
+  if (item.url) preview.value = { src: item.url, alt: '维修结果照片' }
+}
+
 watch(
   () => props.attachments.map((attachment) => attachment.attachmentId).join(','),
   () => {
@@ -76,17 +82,18 @@ onBeforeUnmount(() => {
       <div v-for="item in items" :key="item.id" class="wb-attachment-gallery__item">
         <span v-if="item.loading" class="wb-attachment-gallery__placeholder">加载中…</span>
         <span v-else-if="item.error" class="wb-attachment-gallery__error">{{ item.error }}</span>
-        <el-image
+        <button
           v-else
-          :src="item.url"
-          :preview-src-list="[item.url]"
-          preview-teleported
-          fit="cover"
-          class="wb-attachment-gallery__image"
-          alt="维修结果照片"
-        />
+          type="button"
+          class="wb-attachment-gallery__button"
+          aria-label="查看维修结果照片"
+          @click="openPreview(item)"
+        >
+          <img :src="item.url" alt="维修结果照片" />
+        </button>
       </div>
     </div>
+    <PhotoLightbox v-if="preview" :src="preview.src" :alt="preview.alt" @close="preview = null" />
   </div>
 </template>
 
@@ -98,32 +105,48 @@ onBeforeUnmount(() => {
 }
 
 .wb-attachment-gallery__item {
-  width: 140px;
-  height: 104px;
-  border: 1px solid var(--el-border-color-lighter);
-  border-radius: 6px;
+  width: 136px;
+  height: 100px;
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--el-fill-color-lighter);
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-md);
+  background: var(--glass-bg-soft);
+  box-shadow: var(--glass-shadow);
 }
 
-.wb-attachment-gallery__image {
+.wb-attachment-gallery__button {
   width: 100%;
   height: 100%;
+  padding: 0;
+  border: none;
+  background: none;
   cursor: zoom-in;
+}
+
+.wb-attachment-gallery__button:focus-visible {
+  outline: 2px solid var(--c-primary-bright);
+  outline-offset: -2px;
+}
+
+.wb-attachment-gallery__button img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .wb-attachment-gallery__placeholder,
 .wb-attachment-gallery__error {
   padding: 8px;
   font-size: 12px;
-  color: var(--el-text-color-secondary);
+  color: var(--c-text-3);
   text-align: center;
 }
 
 .wb-attachment-gallery__error {
-  color: var(--el-color-danger);
+  color: var(--c-danger);
 }
 </style>
