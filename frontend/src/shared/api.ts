@@ -1,7 +1,7 @@
 import axios from 'axios'
 import type { components } from './openapi'
 
-export const api = axios.create({ baseURL: '/api/v1', withCredentials: true })
+export { api } from './http'
 
 export async function checkHealth(): Promise<boolean> {
   const response = await axios.get<components['schemas']['Health']>('/actuator/health', { timeout: 5000 })

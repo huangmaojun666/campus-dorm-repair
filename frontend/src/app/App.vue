@@ -1,31 +1,34 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import { checkHealth } from '../shared/api'
+import { onBeforeUnmount, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
+import AppBackdrop from '../shared/components/AppBackdrop.vue'
+import StudentShell from '../features/student/StudentShell.vue'
+import { onUnauthorized } from '../shared/http'
+import { useSessionStore } from '../features/student/stores/session'
 
-const status = ref('正在检查后端服务')
+const router = useRouter()
+const session = useSessionStore()
 
-onMounted(async () => {
-  try {
-    status.value = (await checkHealth()) ? '后端服务正常' : '后端服务暂不可用'
-  } catch {
-    status.value = '后端服务暂不可用'
-  }
+let dispose: (() => void) | null = null
+
+onMounted(() => {
+  // 受保护接口返回 401：清除原会话数据并引导重新登录
+  dispose = onUnauthorized(() => {
+    if (!session.role) return
+    session.clear()
+    ElMessage({ message: '登录已失效，请重新登录', type: 'warning', customClass: 'glass-toast' })
+    const current = router.currentRoute.value
+    void router.replace({ path: '/login', query: current.path === '/login' ? undefined : { redirect: current.fullPath } })
+  })
+})
+
+onBeforeUnmount(() => {
+  dispose?.()
 })
 </script>
 
 <template>
-  <main>
-    <h1>校园宿舍报修</h1>
-    <p role="status">{{ status }}</p>
-  </main>
+  <AppBackdrop />
+  <StudentShell />
 </template>
-
-<style scoped>
-main {
-  max-width: 38rem;
-  margin: 12vh auto 0;
-  padding-inline: 1.5rem;
-  font-family: system-ui, sans-serif;
-  color: #153653;
-}
-</style>
