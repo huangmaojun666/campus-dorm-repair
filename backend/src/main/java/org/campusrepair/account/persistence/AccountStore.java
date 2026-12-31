@@ -1,6 +1,8 @@
 package org.campusrepair.account.persistence;
 
 import java.util.UUID;
+import org.campusrepair.account.api.AccountDtos.AccountOption;
+import org.campusrepair.account.api.AccountDtos.AccountOptions;
 import org.campusrepair.account.api.AccountDtos.SessionResponse;
 import org.campusrepair.account.domain.AccountRole;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -29,6 +31,14 @@ public class AccountStore {
             throw new BadCredentialsException("Invalid credentials");
         }
         return entry.identity();
+    }
+
+    public AccountOptions options(AccountRole role, String query) {
+        return new AccountOptions(db.query("""
+            select id,login_id from business_account where enabled and role=?
+              and strpos(lower(login_id), lower(?)) > 0 order by login_id
+            """, (rs, i) -> new AccountOption(rs.getObject("id", UUID.class), rs.getString("login_id")),
+            role.name(), query == null ? "" : query.strip()));
     }
 
     public boolean active(SessionResponse identity) {

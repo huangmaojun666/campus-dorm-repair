@@ -17,7 +17,7 @@ import org.campusrepair.account.api.AccountDtos.AccountOptions;
 import org.campusrepair.account.api.AccountDtos.CsrfTokenResponse;
 import org.campusrepair.account.api.AccountDtos.LoginRequest;
 import org.campusrepair.account.api.AccountDtos.SessionResponse;
-import org.campusrepair.common.api.NotImplementedException;
+import org.campusrepair.account.domain.AccountRole;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.web.csrf.CsrfToken;
@@ -72,12 +72,12 @@ public class AccountController {
     @GetMapping("/accounts/reporters")
     @PreAuthorize("hasAnyRole('DORM_ADMIN')")
     public ResponseEntity<AccountOptions> findReporters(@RequestParam(name = "query", required = true) @NotBlank @Size(max = 128) String query) {
-        throw new NotImplementedException();
+        return ResponseEntity.ok(accounts.options(AccountRole.STUDENT, query));
     }
 
     @GetMapping("/accounts/repair-workers")
     @PreAuthorize("hasAnyRole('DORM_ADMIN')")
     public ResponseEntity<AccountOptions> findRepairWorkers(@RequestParam(name = "query", required = false) @Pattern(regexp = "(?s).*\\S.*") @Size(max = 128) String query) {
-        throw new NotImplementedException();
+        return ResponseEntity.ok(accounts.options(AccountRole.REPAIR_WORKER, query));
     }
 }
