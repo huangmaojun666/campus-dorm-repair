@@ -1,9 +1,10 @@
 package org.campusrepair.attachment.api;
 
 import java.util.UUID;
+import org.campusrepair.attachment.persistence.PhotoStore;
 import org.campusrepair.attachment.api.AttachmentDtos.AttachmentUploadResponse;
 import org.campusrepair.attachment.domain.AttachmentPurpose;
-import org.campusrepair.common.api.NotImplementedException;
+import org.springframework.http.CacheControl;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -19,18 +20,26 @@ import org.springframework.web.multipart.MultipartFile;
 @RestController
 @RequestMapping("/api/v1")
 public class AttachmentController {
+    private final PhotoStore photos;
+
+    public AttachmentController(PhotoStore photos) {
+        this.photos = photos;
+    }
+
 
     @PostMapping(path = "/attachments", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<AttachmentUploadResponse> uploadAttachment(
         @RequestPart("file") MultipartFile file,
         @RequestParam("purpose") AttachmentPurpose purpose
-    ) {
+    ) throws java.io.IOException {
         AttachmentUploadValidation.validate(file);
-        throw new NotImplementedException();
+        return ResponseEntity.status(201).body(photos.upload(file, purpose));
     }
 
     @GetMapping("/attachments/{attachmentId}")
     public ResponseEntity<Resource> downloadAttachment(@PathVariable("attachmentId") UUID attachmentId) {
-        throw new NotImplementedException();
+        var photo = photos.download(attachmentId);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+            .contentType(MediaType.parseMediaType(photo.mediaType())).body(photo.resource());
     }
 }

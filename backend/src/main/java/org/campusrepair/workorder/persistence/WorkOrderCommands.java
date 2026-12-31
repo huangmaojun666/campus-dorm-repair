@@ -3,7 +3,7 @@ package org.campusrepair.workorder.persistence;
 import java.time.OffsetDateTime;
 import java.util.Objects;
 import java.util.UUID;
-import org.campusrepair.common.api.NotImplementedException;
+import org.campusrepair.attachment.persistence.PhotoStore;
 import org.campusrepair.location.persistence.RepairOptionsStore;
 import org.campusrepair.notification.domain.NotificationEventType;
 import org.campusrepair.repair.api.RepairFailure;
@@ -24,12 +24,14 @@ import static org.campusrepair.workorder.domain.WorkOrderTransitions.Action.*;
 @Service
 @Transactional
 public class WorkOrderCommands {
+    private final PhotoStore photos;
     private final JdbcTemplate db;
     private final RepairAccounts accounts;
     private final RoundStore rounds;
     private final RepairOptionsStore options;
 
-    public WorkOrderCommands(JdbcTemplate db, RepairAccounts accounts, RoundStore rounds, RepairOptionsStore options) {
+    public WorkOrderCommands(JdbcTemplate db, RepairAccounts accounts, RoundStore rounds, RepairOptionsStore options, PhotoStore photos) {
+        this.photos = photos;
         this.db = db;
         this.accounts = accounts;
         this.rounds = rounds;
@@ -41,8 +43,6 @@ public class WorkOrderCommands {
     public Submission create(CreateWorkOrderRequest req) {
         var actor = accounts.current();
         if (actor.role() != STUDENT) throw RepairFailure.forbidden();
-        // T33 尚未提供故障照片绑定，不能静默丢弃引用。
-        if (req.photoRefs() != null && !req.photoRefs().isEmpty()) throw new NotImplementedException();
         var prior = replay(actor.id(), req);
         if (prior != null) return prior;
         options.checkCategory(req.category());
@@ -53,6 +53,9 @@ public class WorkOrderCommands {
         }
         var created = insert(actor.id(), null, req.locationId(), WorkOrderSource.SELF_SERVICE,
             req.category(), req.description(), req.submissionKey(), req.originalOrderNo());
+        if (created != null && req.photoRefs() != null && !req.photoRefs().isEmpty()) {
+            photos.bind(created.orderNo(), null, actor.id(), req.photoRefs());
+        }
         // 唯一索引仲裁并发提交。READ COMMITTED 下新语句能读取已提交的胜出记录。
         return created == null ? Objects.requireNonNull(replay(actor.id(), req)) : new Submission(created, true);
     }
@@ -65,7 +68,11 @@ public class WorkOrderCommands {
             left join handling_record h on h.round_id=first_round.id and h.operation_type='CREATE'
             where w.reporter_id=? and w.submission_key=? order by r.round_no desc limit 1
             """, (rs, i) -> {
-                if (!req.locationId().equals(rs.getObject("location_id"))
+                var saved = db.queryForList("""
+                    select storage_ref from attachment where order_no=? and purpose='FAULT_PHOTO' order by storage_ref
+                    """, String.class, rs.getString("order_no"));
+                if (!saved.equals(req.photoRefs() == null ? java.util.List.of() : req.photoRefs().stream().sorted().toList())
+                        || !req.locationId().equals(rs.getObject("location_id"))
                         || !req.description().equals(rs.getString("initial_description"))
                         || !req.category().equals(rs.getString("category"))
                         || !Objects.equals(req.originalOrderNo(), rs.getString("original_order_no"))) {

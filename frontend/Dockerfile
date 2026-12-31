@@ -3,6 +3,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci
 COPY . .
+ARG VITE_USE_MOCK=true
 RUN npm run type-check && npm run build
 
 FROM nginx:alpine

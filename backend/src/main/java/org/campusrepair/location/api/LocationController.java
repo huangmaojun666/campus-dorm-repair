@@ -38,13 +38,13 @@ public class LocationController {
     @GetMapping("/buildings")
     @PreAuthorize("hasAnyRole('DORM_ADMIN')")
     public ResponseEntity<BuildingOptions> listBuildings() {
-        throw new NotImplementedException();
+        return ResponseEntity.ok(options.buildings());
     }
 
     @GetMapping("/buildings/{buildingId}/locations")
     @PreAuthorize("hasAnyRole('DORM_ADMIN')")
     public ResponseEntity<LocationOptions> listLocations(@PathVariable("buildingId") UUID buildingId) {
-        throw new NotImplementedException();
+        return ResponseEntity.ok(options.locations(buildingId));
     }
 
     @PostMapping("/buildings/{buildingId}/locations")

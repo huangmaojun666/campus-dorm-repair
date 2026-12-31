@@ -16,7 +16,7 @@
 
 ## 当前交付
 
-Compose 可以启动前端、后端和数据库，Flyway 在后端启动时应用基础迁移。前端首页显示后端健康状态，工作人员页面目前使用模拟数据。健康检查与 CSRF 令牌接口可直接调用。后端已接入站内派单、外部转交、外部安排、调整上门时段和改派的业务服务，联调方式见[维修模块指南](docs/iterations/member4-backend.md)。登录、建单等占位接口通过前置检查后仍返回 HTTP `501 NOT_IMPLEMENTED`。
+Compose 启动 PostgreSQL、后端和前端，Flyway 自动应用迁移。两端通过 Nginx 调用同源接口。首次联调请按[平台联调指南](docs/iterations/member5-platform.md)导入测试账号和地点，再登录。派发和维修流程见[维修模块指南](docs/iterations/member4-backend.md)。地点新增和编辑仍由地点模块跟进。
 
 ## 技术栈
 
@@ -27,7 +27,7 @@ Compose 可以启动前端、后端和数据库，Flyway 在后端启动时应�
 | 认证 | Spring Security Session、角色授权、CSRF 校验 |
 | 前端 | Vue 3、TypeScript、Vite、Element Plus、Vue Router、Pinia、Axios。Node.js 24 LTS，至少 24.12 |
 | 环境 | Docker Compose、`.env.example`、持久化数据库与照片目录 |
-| 通知 | 第三方邮件服务配置和通知任务模型 |
+| 通知 | SMTP 发送、接收确认和失败重试 |
 
 本次工程基线使用 PostgreSQL。SRS v1.0 的 `CON-02` 仍记录旧的 MySQL 8.4 方案，需求基线更新走 SRS 第 7 节的变更流程。5 MiB 照片、1–5 星、48 小时验收超时和 60 秒邮件接收确认沿用送审值。
 

@@ -22,6 +22,11 @@ import org.springframework.web.server.ResponseStatusException;
 @RestControllerAdvice
 public class ApiExceptionHandler {
 
+    @ExceptionHandler(org.springframework.security.authentication.BadCredentialsException.class)
+    public ResponseEntity<ApiError> loginFailed() {
+        return error(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "账号或密码错误");
+    }
+
     @ExceptionHandler(NotImplementedException.class)
     public ResponseEntity<ApiError> notImplemented() {
         return error(HttpStatus.NOT_IMPLEMENTED, "NOT_IMPLEMENTED", "Business operation is not implemented.");

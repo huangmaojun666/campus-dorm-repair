@@ -36,12 +36,17 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest
+@SpringBootTest(properties = {"repair.mail-initial-delay=3600000", "repair.mail-from=sender@example.invalid",
+    "repair.login-url=http://localhost/login"})
 @EnabledIfEnvironmentVariable(named = "REPAIR_TEST_JDBC_URL", matches = "jdbc:postgresql:.*")
 class WorkOrderFlowTest {
     private static final String SCHEMA = "workorder_test_" + UUID.randomUUID().toString().replace("-", "");
     private static final OffsetDateTime START = OffsetDateTime.parse("2027-01-02T10:00:00+08:00");
     private static final VisitWindow VISIT = new VisitWindow(START, START.plusHours(1), "请留人");
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    org.springframework.mail.MailSender sender;
+    @Autowired org.campusrepair.notification.MailDelivery delivery;
+    @Autowired org.campusrepair.attachment.persistence.PhotoStore photos;
     @Autowired JdbcTemplate db;
     @Autowired WorkOrderCommands commands;
     @Autowired WorkOrderQueries queries;
@@ -55,6 +60,7 @@ class WorkOrderFlowTest {
 
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry properties) {
+        properties.add("repair.uploads-dir", () -> "target/" + SCHEMA);
         properties.add("spring.datasource.url", () -> System.getenv("REPAIR_TEST_JDBC_URL"));
         properties.add("spring.flyway.default-schema", () -> SCHEMA);
         properties.add("spring.datasource.hikari.schema", () -> SCHEMA);
@@ -149,6 +155,51 @@ class WorkOrderFlowTest {
         login(student, "STUDENT");
         assertEquals("301", queries.detail(no).location().locationNumber());
         assertThrows(RepairFailure.class, () -> commands.create(report("漏水")));
+    }
+
+    @Test
+    void expiredUploadsAreRemovedButBoundPhotosSurviveCleanup() throws Exception {
+        var file = new org.springframework.mock.web.MockMultipartFile("file", "test.png", "image/png", new byte[]{1});
+        var purpose = org.campusrepair.attachment.domain.AttachmentPurpose.FAULT_PHOTO;
+        var expired = photos.upload(file, purpose).uploadRef();
+        var valid = photos.upload(file, purpose).uploadRef();
+        db.update("update photo_upload set expires_at=now()-interval '1 second' where id=?", UUID.fromString(expired));
+        var rejected = new CreateWorkOrderRequest("retry", location, "水电", "漏水", List.of(expired), null);
+        assertThrows(RepairFailure.class, () -> commands.create(rejected));
+        var request = new CreateWorkOrderRequest("retry", location, "水电", "漏水", List.of(valid), null);
+        no = commands.create(request).change().orderNo();
+        photos.removeExpired();
+        assertEquals(0, db.queryForObject("select count(*) from photo_upload where uploaded_by=?", Integer.class, student));
+        var photo = photos.download(queries.detail(no).attachments().getFirst().attachmentId());
+        assertTrue(photo.resource().exists());
+        assertFalse(java.nio.file.Files.exists(photo.resource().getFile().toPath().resolveSibling(expired)));
+        java.nio.file.Files.delete(photo.resource().getFile().toPath());
+    }
+
+    @Test
+    void failedMailCanRetryAndAcknowledgedMailIsNeverClaimedAgain() {
+        db.update("update business_account set email='student@example.invalid' where id=?", student);
+        no = commands.create(report("漏水")).change().orderNo();
+        login(admin, "DORM_ADMIN");
+        commands.request(no, new RequestSupplementRequest(0, "请补充"));
+        org.mockito.Mockito.doThrow(new org.springframework.mail.MailSendException("offline")).doNothing()
+            .when(sender).send(org.mockito.ArgumentMatchers.any(org.springframework.mail.SimpleMailMessage.class));
+        delivery.deliver();
+        assertEquals(PENDING_SUPPLEMENT, queries.detail(no).status());
+        assertEquals(1, db.update("""
+            update notification_task set next_attempt_at=now()
+            where recipient_id=? and send_status='FAILED' and failure_reason is not null
+            """, student));
+        delivery.deliver();
+        delivery.deliver();
+        var messages = org.mockito.ArgumentCaptor.forClass(org.springframework.mail.SimpleMailMessage.class);
+        org.mockito.Mockito.verify(sender, org.mockito.Mockito.times(2)).send(messages.capture());
+        String text = messages.getValue().getText();
+        assertTrue(text.contains(no) && text.contains("补充") && text.contains("http://localhost/login"));
+        assertTrue(db.queryForObject("""
+            select attempts=2 and send_status='ACKNOWLEDGED' and acknowledged_at-created_at<interval '1 minute'
+            from notification_task where recipient_id=?
+            """, Boolean.class, student));
     }
 
     @Test
