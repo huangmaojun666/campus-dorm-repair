@@ -1,6 +1,10 @@
 package org.campusrepair.account.api;
 
 import jakarta.servlet.http.HttpServletResponse;
+import org.campusrepair.account.api.AccountDtos.SessionResponse;
+import org.campusrepair.account.persistence.AccountStore;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
+import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.util.List;
 import org.campusrepair.common.api.CommonDtos.ApiError;
@@ -24,12 +28,23 @@ import tools.jackson.databind.json.JsonMapper;
 public class SessionSecurityConfiguration {
 
     @Bean
-    SecurityFilterChain apiSecurity(HttpSecurity http, JsonMapper mapper) throws Exception {
+    SecurityFilterChain apiSecurity(HttpSecurity http, JsonMapper mapper, AccountStore accounts) throws Exception {
         http
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.GET, "/actuator/health", "/api/v1/auth/csrf").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
                 .anyRequest().authenticated())
+            .addFilterBefore((req, res, chain) -> {
+                var auth = SecurityContextHolder.getContext().getAuthentication();
+                if (auth != null && auth.getPrincipal() instanceof SessionResponse identity
+                        && !accounts.active(identity)) {
+                    SecurityContextHolder.clearContext();
+                    ((HttpServletRequest) req).getSession().invalidate();
+                    unauthorized((HttpServletResponse) res, mapper);
+                    return;
+                }
+                chain.doFilter(req, res);
+            }, AuthorizationFilter.class)
             .formLogin(AbstractHttpConfigurer::disable)
             .httpBasic(AbstractHttpConfigurer::disable)
             .logout(AbstractHttpConfigurer::disable)
