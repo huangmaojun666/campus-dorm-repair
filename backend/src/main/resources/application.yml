@@ -20,6 +20,9 @@ spring:
     username: ${MAIL_USERNAME:}
     password: ${MAIL_PASSWORD:}
     properties:
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
       mail.smtp.auth: ${MAIL_SMTP_AUTH:true}
       mail.smtp.starttls.enable: ${MAIL_STARTTLS:true}
   autoconfigure:
@@ -53,4 +56,5 @@ repair:
   emergency-contact: ${EMERGENCY_CONTACT:}
   acceptance-overdue-hours: ${ACCEPTANCE_OVERDUE_HOURS:48}
   mail-ack-target-seconds: ${MAIL_ACK_TARGET_SECONDS:60}
+  login-url: ${LOGIN_URL:http://localhost:5173/login}
   mail-from: ${MAIL_FROM:}
