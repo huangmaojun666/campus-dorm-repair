@@ -1,9 +1,9 @@
 package org.campusrepair.attachment.api;
 
 import java.io.IOException;
+import java.util.Arrays;
 import javax.imageio.ImageIO;
 import javax.imageio.stream.MemoryCacheImageInputStream;
-import java.util.Arrays;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.multipart.MultipartFile;
@@ -39,17 +39,25 @@ final class AttachmentUploadValidation {
             if (!Arrays.equals(input.readNBytes(expected.length), expected)) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Photo signature does not match the declared type.");
             }
-            try (var stream = new MemoryCacheImageInputStream(file.getInputStream())) {
+            if (expected == PNG) {
+                input.skipNBytes(file.getSize() - PNG.length - 12);
+                byte[] end = {0, 0, 0, 0, 'I', 'E', 'N', 'D', (byte) 174, 66, 96, (byte) 130};
+                if (!Arrays.equals(input.readNBytes(12), end)) {
+                    throw new IOException("Missing PNG end chunk");
+                }
+            }
+            try (var source = file.getInputStream(); var stream = new MemoryCacheImageInputStream(source)) {
                 var reader = ImageIO.getImageReadersByFormatName(expected == JPEG ? "jpeg" : "png").next();
                 try {
                     reader.setInput(stream);
-                    reader.addIIOReadWarningListener((source, warning) -> {
+                    reader.addIIOReadWarningListener((decoder, warning) -> {
                         throw new IllegalArgumentException("Damaged photo");
                     });
-                    if ((long) reader.getWidth(0) * reader.getHeight(0) > 32000000) {
-                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Photo exceeds 32 megapixels.");
-                    }
-                    reader.read(0).flush();
+                    // Limit the decoded buffer while retaining the original file.
+                    var params = reader.getDefaultReadParam();
+                    int step = Math.max(1, Math.ceilDiv(Math.max(reader.getWidth(0), reader.getHeight(0)), 2048));
+                    params.setSourceSubsampling(step, step, 0, 0);
+                    reader.read(0, params).flush();
                 } finally {
                     reader.dispose();
                 }
